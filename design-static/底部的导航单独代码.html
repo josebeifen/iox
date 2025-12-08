@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>底部导航 - 果冻动效版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            red: '#c52e37', 
+                        }
+                    },
+                    animation: {
+                        // 定义果冻动画，时长 0.6s
+                        'jelly': 'jelly 0.6s both',
+                    },
+                    keyframes: {
+                        // 果冻动画关键帧：利用 scale 实现挤压拉伸
+                        jelly: {
+                            '0%': { transform: 'scale(1, 1)' },
+                            '30%': { transform: 'scale(1.25, 0.75)' }, /* 压扁 */
+                            '40%': { transform: 'scale(0.75, 1.25)' }, /* 拉长 */
+                            '50%': { transform: 'scale(1.15, 0.85)' }, /* 回弹压扁 */
+                            '65%': { transform: 'scale(0.95, 1.05)' }, /* 回弹拉长 */
+                            '75%': { transform: 'scale(1.05, 0.95)' }, /* 微调 */
+                            '100%': { transform: 'scale(1, 1)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f3f4f6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            user-select: none; /* 防止长按选中文字 */
+            -webkit-tap-highlight-color: transparent; /* 去除移动端点击高亮 */
+        }
+        
+        /* 这是一个辅助类，用于JS动态添加动画 */
+        .animating-icon {
+            animation: jelly 0.6s both;
+        }
+
+        /* 图标过渡效果 */
+        i {
+            transition: color 0.2s ease;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="absolute inset-0 flex items-center justify-center text-gray-400 text-sm flex-col gap-2">
+        <p>请点击底部图标体验“果冻回弹”动画</p>
+        <p class="text-xs opacity-60">图标会从空心变为实心</p>
+    </div>
+
+    <!-- ================= 底部导航 (开始) ================= -->
+    <nav class="fixed bottom-0 left-0 w-full bg-white/95 backdrop-blur-lg border-t border-gray-200 z-50 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(0,0,0,0.03)]">
+        <div class="grid grid-cols-4 h-[60px]">
+            
+            <!-- Tab 1: 对话 -->
+            <div class="flex flex-col items-center justify-center gap-1 cursor-pointer group text-gray-400 hover:bg-gray-50 transition-colors" onclick="switchTab(0, this)">
+                <div class="relative icon-container">
+                    <!-- 默认使用 far (空心) -->
+                    <i class="far fa-comment-dots text-[24px] mb-0.5"></i>
+                    <!-- 红点 -->
+                    <span class="absolute -top-0.5 -right-1.5 w-2 h-2 bg-brand-red rounded-full border border-white hidden"></span>
+                </div>
+                <span class="text-[10px] font-medium transition-colors">对话</span>
+            </div>
+
+            <!-- Tab 2: 通讯录 -->
+            <div class="flex flex-col items-center justify-center gap-1 cursor-pointer group text-gray-400 hover:bg-gray-50 transition-colors" onclick="switchTab(1, this)">
+                <div class="relative icon-container">
+                    <i class="far fa-address-book text-[24px] mb-0.5"></i>
+                </div>
+                <span class="text-[10px] font-medium transition-colors">通讯录</span>
+            </div>
+
+            <!-- Tab 3: 团队 -->
+            <div class="flex flex-col items-center justify-center gap-1 cursor-pointer group text-gray-400 hover:bg-gray-50 transition-colors" onclick="switchTab(2, this)">
+                <div class="relative icon-container">
+                    <i class="fas fa-users text-[24px] mb-0.5"></i> <!-- users 只有实心版，我们可以用颜色区分 -->
+                </div>
+                <span class="text-[10px] font-medium transition-colors">团队</span>
+            </div>
+
+            <!-- Tab 4: 我的 (默认激活) -->
+            <div class="flex flex-col items-center justify-center gap-1 cursor-pointer group text-brand-red hover:bg-gray-50 transition-colors active-tab" onclick="switchTab(3, this)">
+                <div class="relative icon-container">
+                    <i class="fas fa-user text-[24px] mb-0.5"></i>
+                </div>
+                <span class="text-[10px] font-bold transition-colors">我的</span>
+            </div>
+
+        </div>
+    </nav>
+    <!-- ================= 底部导航 (结束) ================= -->
+
+    <script>
+        // 图标配置：[空心类名, 实心类名]
+        // 注意：FontAwesome 部分图标没有空心/实心之分，这里做了兼容处理
+        const icons = [
+            ['far fa-comment-dots', 'fas fa-comment-dots'], // 对话
+            ['far fa-address-book', 'fas fa-address-book'], // 通讯录
+            ['fas fa-users', 'fas fa-users'],               // 团队 (users通常只有实心，仅变色)
+            ['far fa-user', 'fas fa-user']                  // 我的
+        ];
+
+        function switchTab(index, el) {
+            // 1. 重置所有 Tab 状态
+            const tabs = document.querySelectorAll('nav .grid > div');
+            tabs.forEach((tab, i) => {
+                // 移除激活颜色和加粗
+                tab.classList.remove('text-brand-red');
+                tab.classList.add('text-gray-400');
+                tab.querySelector('span').classList.remove('font-bold');
+                tab.querySelector('span').classList.add('font-medium');
+
+                // 图标恢复为空心 (未激活状态)
+                const iconEl = tab.querySelector('i');
+                
+                // 只有当不是当前点击的元素时，才重置为默认（空心）
+                // 这样可以避免动画播放时类名被瞬间重置导致的闪烁
+                if (tab !== el) {
+                    // 保留基础类名 text-[24px] mb-0.5，只替换图标类
+                    iconEl.className = `${icons[i][0]} text-[24px] mb-0.5`; 
+                    iconEl.classList.remove('animating-icon');
+                }
+            });
+
+            // 2. 激活当前点击的 Tab
+            el.classList.remove('text-gray-400');
+            el.classList.add('text-brand-red');
+            el.querySelector('span').classList.remove('font-medium');
+            el.querySelector('span').classList.add('font-bold');
+
+            // 3. 图标变为实心 (激活状态)
+            const activeIcon = el.querySelector('i');
+            // 切换为实心图标类名
+            activeIcon.className = `${icons[index][1]} text-[24px] mb-0.5`;
+
+            // 4. === 核心：触发果冻动画 ===
+            // 先移除类（如果存在），强制浏览器重绘，然后再添加，确保每次点击都动
+            activeIcon.classList.remove('animating-icon');
+            
+            // 使用 requestAnimationFrame 确保下一帧添加类，触发重绘
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    activeIcon.classList.add('animating-icon');
+                });
+            });
+            
+            // 动画结束后移除类 (虽然不移除也可以，但为了逻辑整洁)
+            activeIcon.addEventListener('animationend', () => {
+                activeIcon.classList.remove('animating-icon');
+            }, { once: true });
+        }
+    </script>
+</body>
+</html>

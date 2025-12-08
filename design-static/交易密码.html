@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>应用主页</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            red: '#c52e37',
+                            darkRed: '#c52e37',
+                            black: '#1a1a1a',
+                            gold: '#d4af37',
+                            gray: '#f5f6fa',
+                            green: '#07c160' // 微信绿，用于通讯录
+                        }
+                    },
+                    boxShadow: {
+                        'float': '0 10px 30px -10px rgba(233, 52, 36, 0.15)',
+                        'card': '0 4px 20px rgba(0,0,0,0.03)',
+                        'nav': '0 -1px 10px rgba(0,0,0,0.03)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f5f6fa;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            padding-bottom: calc(60px + env(safe-area-inset-bottom));
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* 页面容器管理 */
+        .main-tab {
+            display: none;
+            min-height: 100vh;
+            padding-bottom: 80px;
+            animation: fadeIn 0.2s ease-out;
+        }
+        .main-tab.active { display: block; }
+
+        .sub-page {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #f5f6fa;
+            z-index: 100;
+            overflow-y: auto;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        .sub-page.active {
+            display: block;
+            animation: slideUp 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
+        }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+        /* 顶部红色背景曲线 */
+        .header-bg {
+            background: linear-gradient(180deg, #e93424 0%, #d12c1e 100%);
+            height: 240px;
+            width: 100%;
+            position: absolute;
+            top: 0; left: 0;
+            border-bottom-left-radius: 30px;
+            border-bottom-right-radius: 30px;
+            z-index: 0;
+        }
+
+        /* 隐藏滚动条 */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .safe-top { padding-top: max(20px, env(safe-area-inset-top)); }
+        
+        /* 底部导航激活态 */
+        .nav-item.active { color: #c52e37; }
+        .nav-item.active i { transform: scale(1.1); transition: transform 0.2s; }
+
+        /* 上传框样式 */
+        .upload-box {
+            background-image: url("data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg'%3e%3crect width='100%25' height='100%25' fill='none' rx='16' ry='16' stroke='%23CCCCCCFF' stroke-width='2' stroke-dasharray='6%2c 14' stroke-dashoffset='0' stroke-linecap='square'/%3e%3c/svg%3e");
+        }
+    </style>
+</head>
+<body class="bg-brand-gray">
+
+    <div id="tab-chat" class="main-tab">
+        <div class="bg-white safe-top px-4 pb-3 flex justify-between items-center sticky top-0 z-20 shadow-sm">
+            <span class="text-xl font-bold text-gray-900">消息 (12)</span>
+            <button class="w-8 h-8 flex items-center justify-center bg-gray-100 rounded-full"><i class="fas fa-plus text-gray-600"></i></button>
+        </div>
+        
+        <div class="px-2 mt-2">
+            <div class="space-y-1">
+                <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-xl active:bg-gray-100">
+                    <div class="relative">
+                        <div class="w-12 h-12 rounded-lg bg-brand-red flex items-center justify-center text-white text-xl"><i class="fas fa-bullhorn"></i></div>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex justify-between mb-1"><span class="font-bold text-gray-900">官方公告</span><span class="text-xs text-gray-400">10:23</span></div>
+                        <div class="text-xs text-gray-500 truncate">关于金豆兑换比例调整的通知...</div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3 p-3 bg-white rounded-xl active:bg-gray-50 border-b border-gray-50">
+                    <div class="relative">
+                        <img src="https://i.pravatar.cc/150?img=12" class="w-12 h-12 rounded-lg object-cover">
+                        <div class="absolute -top-1 -right-1 w-4 h-4 bg-red-500 rounded-full text-[10px] text-white flex items-center justify-center border border-white">3</div>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex justify-between mb-1"><span class="font-bold text-gray-900">王金主 (上级)</span><span class="text-xs text-gray-400">09:45</span></div>
+                        <div class="text-xs text-gray-500 truncate">刚才的转账我已经收到了，谢谢！</div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3 p-3 bg-white rounded-xl active:bg-gray-50 border-b border-gray-50">
+                    <div class="relative">
+                        <img src="https://i.pravatar.cc/150?img=33" class="w-12 h-12 rounded-lg object-cover">
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex justify-between mb-1"><span class="font-bold text-gray-900">李四</span><span class="text-xs text-gray-400">昨天</span></div>
+                        <div class="text-xs text-gray-500 truncate">兄弟，那个实名认证怎么搞？</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-contacts" class="main-tab">
+        <div class="bg-brand-red safe-top px-4 pb-16 relative">
+            <div class="flex justify-between items-center text-white mb-4">
+                <span class="text-xl font-bold">通讯录</span>
+                <i class="fas fa-user-plus"></i>
+            </div>
+            <div class="bg-white/20 backdrop-blur rounded-lg p-2 flex items-center text-white/70">
+                <i class="fas fa-search mx-2"></i>
+                <input type="text" placeholder="搜索ID/昵称" class="bg-transparent outline-none text-white placeholder-white/60 text-sm w-full">
+            </div>
+        </div>
+
+        <div class="px-4 -mt-10 relative z-10 space-y-3">
+            <div class="bg-white rounded-xl p-2 shadow-sm">
+                <div class="flex items-center gap-3 p-3 active:bg-gray-50 rounded-lg">
+                    <div class="w-10 h-10 rounded bg-orange-500 text-white flex items-center justify-center"><i class="fas fa-user-friends"></i></div>
+                    <span class="font-bold text-gray-800">新的朋友</span>
+                    <span class="ml-auto bg-red-500 text-white text-[10px] px-1.5 rounded-full">2</span>
+                </div>
+                <div class="flex items-center gap-3 p-3 active:bg-gray-50 rounded-lg">
+                    <div class="w-10 h-10 rounded bg-brand-green text-white flex items-center justify-center"><i class="fas fa-users"></i></div>
+                    <span class="font-bold text-gray-800">我的群聊</span>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                <div class="bg-gray-50 px-4 py-1 text-xs text-gray-500 font-bold">A</div>
+                <div class="p-3 flex items-center gap-3 border-b border-gray-50">
+                    <img src="https://i.pravatar.cc/150?img=5" class="w-9 h-9 rounded bg-gray-200">
+                    <span class="font-medium text-gray-800">阿强</span>
+                </div>
+                <div class="bg-gray-50 px-4 py-1 text-xs text-gray-500 font-bold">W</div>
+                <div class="p-3 flex items-center gap-3 border-b border-gray-50">
+                    <img src="https://i.pravatar.cc/150?img=11" class="w-9 h-9 rounded bg-gray-200">
+                    <span class="font-medium text-gray-800">王金主</span>
+                    <span class="text-[10px] bg-brand-gold text-white px-1 rounded ml-2">上级</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-team" class="main-tab">
+        <div class="header-bg"></div>
+        <div class="safe-top px-4 pb-2 relative z-10">
+            <div class="text-white text-lg font-bold text-center mb-4">我的团队</div>
+            
+            <div class="grid grid-cols-2 gap-3 mb-4">
+                <div class="bg-gradient-to-br from-blue-600 to-blue-500 rounded-xl p-3 text-white shadow-lg relative overflow-hidden">
+                    <i class="fas fa-users absolute -right-2 -bottom-2 text-5xl text-white/10"></i>
+                    <div class="text-xs opacity-80">团队总人数</div>
+                    <div class="text-2xl font-bold">1,208 <span class="text-xs font-normal">人</span></div>
+                </div>
+                <div class="bg-gradient-to-br from-orange-500 to-red-500 rounded-xl p-3 text-white shadow-lg relative overflow-hidden">
+                    <i class="fas fa-user-plus absolute -right-2 -bottom-2 text-5xl text-white/10"></i>
+                    <div class="text-xs opacity-80">当日注册</div>
+                    <div class="text-2xl font-bold">+24 <span class="text-xs font-normal">人</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="px-3 relative z-10 -mt-2">
+            <div class="bg-white rounded-xl shadow-sm mb-4 overflow-hidden">
+                <div onclick="toggleAccordion('salary-acc')" class="p-3 flex items-center justify-between cursor-pointer border-b border-gray-50">
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-gift text-brand-red"></i>
+                        <span class="font-bold text-sm">全民献宝·月薪同行</span>
+                    </div>
+                    <i class="fas fa-chevron-down text-xs text-gray-400"></i>
+                </div>
+                <div id="salary-acc" class="hidden bg-gray-50 p-3 text-xs space-y-2">
+                    <div class="flex justify-between"><span>一级直推 30人</span><span class="font-bold text-brand-red">¥500/月</span></div>
+                    <div class="flex justify-between"><span>一级直推 50人</span><span class="font-bold text-brand-red">¥1,000/月</span></div>
+                    <div class="flex justify-between"><span>一级直推 100人</span><span class="font-bold text-brand-red">¥2,000/月</span></div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-float overflow-hidden min-h-[400px]">
+                <div class="flex text-center">
+                    <div onclick="switchTeamTab(1)" id="t-tab-1" class="flex-1 py-3 bg-brand-red text-white cursor-pointer relative">
+                        <div class="text-lg font-bold">300</div>
+                        <div class="text-[10px]">一级 (10%)</div>
+                    </div>
+                    <div onclick="switchTeamTab(2)" id="t-tab-2" class="flex-1 py-3 bg-brand-gray text-gray-600 cursor-pointer">
+                        <div class="text-lg font-bold">200</div>
+                        <div class="text-[10px]">二级 (5%)</div>
+                    </div>
+                    <div onclick="switchTeamTab(3)" id="t-tab-3" class="flex-1 py-3 bg-brand-gray text-gray-600 cursor-pointer">
+                        <div class="text-lg font-bold">500</div>
+                        <div class="text-[10px]">三级 (3%)</div>
+                    </div>
+                </div>
+                
+                <div class="bg-[#6b4e3d] text-white flex text-center py-2 text-xs">
+                    <div class="w-1/4">姓名</div>
+                    <div class="w-1/3">电话</div>
+                    <div class="w-1/3">贡献补贴</div>
+                </div>
+
+                <div id="team-list" class="divide-y divide-gray-50 max-h-[400px] overflow-y-auto">
+                    </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-me" class="main-tab active relative">
+        <div class="header-bg"></div>
+
+        <header class="relative z-10 px-5 pt-2 text-white flex justify-between items-center safe-top">
+            <button class="w-8 h-8 flex items-center justify-center bg-white/10 rounded-full backdrop-blur"><i class="fas fa-qrcode"></i></button>
+            <div class="text-lg font-bold">个人中心</div>
+            <button class="w-8 h-8 flex items-center justify-center bg-white/10 rounded-full backdrop-blur relative">
+                <i class="far fa-bell"></i>
+                <span class="absolute top-2 right-2.5 w-1.5 h-1.5 bg-yellow-400 rounded-full"></span>
+            </button>
+        </header>
+
+        <main class="relative z-10 px-4 mt-4 space-y-4">
+            <div class="bg-white rounded-2xl p-5 shadow-float flex items-center gap-4 relative overflow-hidden">
+                <div class="relative shrink-0">
+                    <div class="w-16 h-16 rounded-full p-0.5 bg-gradient-to-b from-brand-gold to-yellow-100">
+                        <img src="https://i.pravatar.cc/150?img=68" class="w-full h-full rounded-full object-cover border-2 border-white">
+                    </div>
+                    <div class="absolute -bottom-1 -right-1 bg-black text-[#d4af37] text-[9px] font-bold px-1.5 py-0.5 rounded border border-white">VIP</div>
+                </div>
+                <div class="flex-1">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h2 class="text-lg font-bold text-gray-900">我的名字</h2>
+                            <div class="flex items-center gap-2 mt-0.5">
+                                <span class="text-xs font-bold text-brand-red bg-red-50 px-1.5 py-0.5 rounded">UID: MK99823</span>
+                            </div>
+                        </div>
+                        <button class="text-xs text-gray-400 border border-gray-200 px-2 py-1 rounded-full">编辑 <i class="fas fa-pen text-[10px]"></i></button>
+                    </div>
+                    <div class="text-xs text-gray-400 font-mono mt-1">139****8888</div>
+                </div>
+            </div>
+
+            <div class="bg-[#1c1c1e] rounded-2xl shadow-card overflow-hidden text-[#e5c07b]">
+                <div class="px-4 py-3 flex justify-between items-center cursor-pointer border-b border-white/5" onclick="toggleWallet()">
+                    <div class="flex items-center gap-2"><i class="fas fa-crown text-sm"></i><span class="text-sm font-bold text-white">我的资产</span><i id="eyeIcon" class="fas fa-eye text-xs text-white/50 ml-2" onclick="toggleEye(event)"></i></div>
+                    <i id="walletChevron" class="fas fa-chevron-down text-xs text-white/30"></i>
+                </div>
+                <div id="walletContent" class="p-4 grid grid-cols-3 gap-2 text-center">
+                    <div><div class="text-[10px] text-white/50 mb-1">补贴余额</div><div class="text-lg font-bold text-white font-mono asset-val" data-val="8,880.00">8,880.00</div></div>
+                    <div><div class="text-[10px] text-white/50 mb-1">金豆数量</div><div class="text-lg font-bold text-[#e5c07b] font-mono asset-val" data-val="1,200">1,200</div></div>
+                    <div><div class="text-[10px] text-white/50 mb-1">薪资余额</div><div class="text-lg font-bold text-white font-mono asset-val" data-val="15,000">15,000</div></div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-4 gap-2">
+                <div onclick="openPage('page-transfer')" class="bg-white rounded-xl py-3 flex flex-col items-center justify-center shadow-card active:scale-95"><div class="w-10 h-10 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center text-lg mb-1.5"><i class="fas fa-paper-plane"></i></div><span class="text-xs font-bold text-gray-700">转账</span></div>
+                <div onclick="openPage('page-exchange')" class="bg-white rounded-xl py-3 flex flex-col items-center justify-center shadow-card active:scale-95"><div class="w-10 h-10 rounded-full bg-yellow-50 text-brand-gold flex items-center justify-center text-lg mb-1.5"><i class="fas fa-coins"></i></div><span class="text-xs font-bold text-gray-700">兑换</span></div>
+                <div onclick="openPage('page-invite')" class="bg-white rounded-xl py-3 flex flex-col items-center justify-center shadow-card active:scale-95"><div class="w-10 h-10 rounded-full bg-red-50 text-brand-red flex items-center justify-center text-lg mb-1.5"><i class="fas fa-users"></i></div><span class="text-xs font-bold text-gray-700">邀请</span></div>
+                <div onclick="openPage('page-bill')" class="bg-white rounded-xl py-3 flex flex-col items-center justify-center shadow-card active:scale-95"><div class="w-10 h-10 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center text-lg mb-1.5"><i class="fas fa-file-invoice"></i></div><span class="text-xs font-bold text-gray-700">账单</span></div>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-card overflow-hidden">
+                <div class="divide-y divide-gray-50">
+                    <div onclick="openPage('page-auth')" class="flex justify-between items-center px-5 py-4 active:bg-gray-50 cursor-pointer">
+                        <span class="text-sm text-gray-700">实名认证</span>
+                        <div class="flex items-center gap-2"><span class="text-[10px] text-brand-red bg-red-50 px-2 py-0.5 rounded" id="auth-status-tag">未认证</span><i class="fas fa-chevron-right text-xs text-gray-300"></i></div>
+                    </div>
+                    <div onclick="checkWithdraw()" class="flex justify-between items-center px-5 py-4 active:bg-gray-50 cursor-pointer">
+                        <span class="text-sm text-gray-700">余额提现</span>
+                        <i class="fas fa-chevron-right text-xs text-gray-300"></i>
+                    </div>
+                    <div onclick="openPage('page-pwd')" class="flex justify-between items-center px-5 py-4 active:bg-gray-50 cursor-pointer">
+                        <span class="text-sm text-gray-700">交易密码</span>
+                        <i class="fas fa-chevron-right text-xs text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <nav class="fixed bottom-0 left-0 w-full bg-white border-t border-gray-100 z-50 pb-[env(safe-area-inset-bottom)] shadow-nav">
+        <div class="grid grid-cols-4 h-14">
+            <div onclick="switchTab('tab-chat', this)" class="nav-item flex flex-col items-center justify-center gap-1 text-gray-400 cursor-pointer"><i class="fas fa-comment-dots text-lg"></i><span class="text-[10px]">对话</span></div>
+            <div onclick="switchTab('tab-contacts', this)" class="nav-item flex flex-col items-center justify-center gap-1 text-gray-400 cursor-pointer"><i class="fas fa-address-book text-lg"></i><span class="text-[10px]">通讯录</span></div>
+            <div onclick="switchTab('tab-team', this)" class="nav-item flex flex-col items-center justify-center gap-1 text-gray-400 cursor-pointer"><i class="fas fa-users text-lg"></i><span class="text-[10px]">团队</span></div>
+            <div onclick="switchTab('tab-me', this)" class="nav-item active flex flex-col items-center justify-center gap-1 text-gray-400 cursor-pointer"><i class="fas fa-user text-lg"></i><span class="text-[10px] font-bold">我的</span></div>
+        </div>
+    </nav>
+
+    <div id="page-auth" class="sub-page flex flex-col">
+        <div class="bg-white p-4 safe-top flex items-center justify-between border-b border-gray-100">
+            <button onclick="closePage('page-auth')" class="w-8 h-8"><i class="fas fa-chevron-left"></i></button>
+            <span class="font-bold">实名认证</span>
+            <div class="w-8"></div>
+        </div>
+        <div class="p-6 flex-1 overflow-y-auto">
+            <div class="bg-yellow-50 text-yellow-800 text-xs p-3 rounded-lg mb-6 flex gap-2">
+                <i class="fas fa-info-circle mt-0.5"></i>
+                <p>根据相关法规，提现及转账功能需完成实名认证。信息仅用于审核，我们将严格保密。</p>
+            </div>
+            
+            <div class="space-y-4 mb-8">
+                <div>
+                    <label class="text-xs font-bold text-gray-600 mb-2 block">真实姓名</label>
+                    <input type="text" class="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 outline-none" placeholder="请输入身份证姓名">
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-gray-600 mb-2 block">身份证号</label>
+                    <input type="text" class="w-full bg-white border border-gray-200 rounded-xl px-4 py-3 outline-none" placeholder="请输入18位身份证号">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 mb-8">
+                <div class="aspect-[3/2] upload-box rounded-xl flex flex-col items-center justify-center text-gray-400 cursor-pointer active:bg-gray-50">
+                    <i class="fas fa-camera text-2xl mb-2"></i>
+                    <span class="text-xs">上传人像面</span>
+                </div>
+                <div class="aspect-[3/2] upload-box rounded-xl flex flex-col items-center justify-center text-gray-400 cursor-pointer active:bg-gray-50">
+                    <i class="fas fa-camera text-2xl mb-2"></i>
+                    <span class="text-xs">上传国徽面</span>
+                </div>
+            </div>
+
+            <button onclick="submitAuth()" class="w-full bg-brand-red text-white py-3.5 rounded-full font-bold shadow-lg">提交审核</button>
+        </div>
+    </div>
+
+    <div id="page-bill" class="sub-page flex flex-col">
+        <div class="bg-white p-4 safe-top flex items-center justify-between border-b border-gray-100">
+            <button onclick="closePage('page-bill')" class="w-8 h-8"><i class="fas fa-chevron-left"></i></button>
+            <span class="font-bold">账单明细</span>
+            <div class="w-8"></div>
+        </div>
+        <div class="p-4">
+             <div class="space-y-2">
+                 <div class="bg-white p-4 rounded-xl flex justify-between items-center shadow-sm">
+                     <div>
+                         <div class="font-bold text-gray-800">团队收益-一级分润</div>
+                         <div class="text-xs text-gray-400 mt-1">2025-11-28 14:30</div>
+                     </div>
+                     <div class="text-right">
+                         <div class="font-bold text-brand-red">+100.00</div>
+                         <div class="text-xs text-gray-400">金豆</div>
+                     </div>
+                 </div>
+                 <div class="bg-white p-4 rounded-xl flex justify-between items-center shadow-sm">
+                     <div>
+                         <div class="font-bold text-gray-800">提现-余额提现</div>
+                         <div class="text-xs text-gray-400 mt-1">2025-11-27 09:12</div>
+                     </div>
+                     <div class="text-right">
+                         <div class="font-bold text-gray-900">-500.00</div>
+                         <div class="text-xs text-gray-400">审核中</div>
+                     </div>
+                 </div>
+             </div>
+        </div>
+    </div>
+
+    <div id="page-invite" class="sub-page bg-[#2c2c2c] flex flex-col">
+        <div class="p-4 safe-top flex items-center justify-between text-white/80">
+            <button onclick="closePage('page-invite')" class="w-8 h-8 bg-white/10 rounded-full flex items-center justify-center"><i class="fas fa-chevron-left"></i></button>
+            <span class="font-bold">邀请好友</span>
+            <div class="w-8"></div>
+        </div>
+        <div class="flex-1 flex flex-col items-center justify-center p-6">
+            <div class="bg-white w-full max-w-sm rounded-3xl overflow-hidden shadow-2xl relative pb-6">
+                <div class="h-24 bg-brand-red flex items-center justify-center"><h2 class="text-2xl font-bold text-white">INVITATION</h2></div>
+                <div class="w-40 h-40 mx-auto -mt-8 bg-white p-2 rounded-xl shadow-lg"><img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=Demo" class="w-full h-full"></div>
+                <div class="text-center mt-4 mb-6"><p class="text-gray-500 text-sm">扫码加入 共享财富</p></div>
+                <div class="space-y-3 px-6">
+                    <div class="bg-gray-50 px-3 py-2 rounded-lg flex justify-between"><span class="text-xs text-gray-500">邀请码</span><span class="font-bold text-sm">882719</span></div>
+                    <button class="w-full bg-brand-gold text-white py-3 rounded-xl font-bold">复制邀请链接</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="page-transfer" class="sub-page flex flex-col">
+        <div class="bg-brand-red text-white p-4 safe-top flex items-center justify-between">
+            <button onclick="closePage('page-transfer')" class="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center"><i class="fas fa-chevron-left"></i></button>
+            <span class="font-bold">会员转账</span><div class="w-8"></div>
+        </div>
+        <div class="p-4">
+            <div class="bg-white rounded-2xl shadow-float p-6">
+                <div class="mb-4">
+                    <label class="text-xs font-bold text-gray-500 mb-1 block">对方UID</label>
+                    <input type="text" class="w-full border-b border-gray-200 py-2 text-lg font-bold outline-none" placeholder="输入UID">
+                </div>
+                <div class="mb-6">
+                     <label class="text-xs font-bold text-gray-500 mb-2 block">资产类型</label>
+                     <div class="flex gap-2">
+                         <button class="flex-1 py-2 bg-red-50 text-brand-red border border-brand-red rounded-lg font-bold text-sm">金豆</button>
+                         <button class="flex-1 py-2 bg-gray-50 text-gray-500 border border-transparent rounded-lg font-bold text-sm">余额</button>
+                     </div>
+                </div>
+                <div class="mb-8">
+                    <label class="text-xs font-bold text-gray-500 mb-1 block">数量</label>
+                    <div class="relative"><input type="number" class="w-full border-b border-gray-200 py-2 text-3xl font-bold outline-none" placeholder="0"><span class="absolute right-0 bottom-3 text-sm text-gray-400">可用: 1200</span></div>
+                </div>
+                <button class="w-full bg-brand-black text-brand-gold py-3.5 rounded-full font-bold">确认转账</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="page-exchange" class="sub-page flex flex-col">
+        <div class="bg-brand-black text-brand-gold p-4 safe-top flex items-center justify-between">
+            <button onclick="closePage('page-exchange')" class="w-8 h-8 flex items-center justify-center"><i class="fas fa-chevron-left"></i></button>
+            <span class="font-bold">金豆兑换</span><div class="w-8"></div>
+        </div>
+        <div class="p-4">
+             <div class="bg-white rounded-2xl shadow-md p-6">
+                 <div class="flex justify-between mb-4 text-sm text-gray-500"><span>汇率</span><span class="text-brand-red font-bold">1 金豆 = 10 CNY</span></div>
+                 <input type="number" class="w-full text-3xl font-bold border-b border-gray-100 py-2 outline-none mb-4" placeholder="输入金豆数量" oninput="document.getElementById('ex-res').innerText = (this.value * 10).toFixed(2)">
+                 <div class="flex justify-between items-center bg-gray-50 p-3 rounded-lg"><span class="text-sm">预计到账</span><span class="text-xl font-bold text-brand-red" id="ex-res">0.00</span></div>
+             </div>
+             <button class="w-full bg-brand-red text-white py-3.5 rounded-full font-bold mt-6 shadow-lg">兑换</button>
+        </div>
+    </div>
+
+    <div id="page-pwd" class="sub-page flex flex-col">
+        <div class="bg-white p-4 safe-top flex items-center justify-between border-b border-gray-100">
+            <button onclick="closePage('page-pwd')" class="w-8 h-8"><i class="fas fa-chevron-left"></i></button>
+            <span class="font-bold">设置交易密码</span><div class="w-8"></div>
+        </div>
+        <div class="p-6">
+            <h2 class="text-xl font-bold mb-1">设置新密码</h2>
+            <p class="text-xs text-gray-400 mb-6">请设置6位数字密码</p>
+            <input type="password" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 mb-4 outline-none" placeholder="新密码" maxlength="6">
+            <input type="password" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 mb-8 outline-none" placeholder="确认密码" maxlength="6">
+            <button class="w-full bg-brand-red text-white py-3.5 rounded-full font-bold">保存</button>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-black/80 text-white px-4 py-2 rounded-lg text-sm z-[200] hidden">
+        操作成功
+    </div>
+
+    <script>
+        // === 导航与页面路由 ===
+        function switchTab(tabId, navEl) {
+            // 切换 Tab 内容
+            document.querySelectorAll('.main-tab').forEach(el => el.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            
+            // 切换导航样式
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            navEl.classList.add('active');
+
+            // 特殊处理：团队页渲染列表
+            if(tabId === 'tab-team') {
+                switchTeamTab(1); 
+            }
+        }
+
+        function openPage(pageId) {
+            document.getElementById(pageId).classList.add('active');
+        }
+
+        function closePage(pageId) {
+            document.getElementById(pageId).classList.remove('active');
+        }
+
+        // === 团队页逻辑 ===
+        function switchTeamTab(level) {
+            // 更新 Tab 样式
+            for(let i=1; i<=3; i++) {
+                const tab = document.getElementById(`t-tab-${i}`);
+                if(i === level) {
+                    tab.className = "flex-1 py-3 bg-brand-red text-white cursor-pointer relative";
+                } else {
+                    tab.className = "flex-1 py-3 bg-brand-gray text-gray-600 cursor-pointer border-r border-white";
+                }
+            }
+            // 渲染数据
+            const list = document.getElementById('team-list');
+            let html = '';
+            for(let j=0; j<5; j++) { // 模拟数据
+                html += `
+                <div class="flex items-center text-center py-3 text-xs">
+                    <div class="w-1/4 truncate px-1 text-gray-800 font-medium">用户${Math.floor(Math.random()*1000)}</div>
+                    <div class="w-1/3 text-gray-500">139****${Math.floor(1000+Math.random()*9000)}</div>
+                    <div class="w-1/3 font-bold text-brand-red">+${level * 20 + Math.floor(Math.random()*10)}</div>
+                </div>`;
+            }
+            list.innerHTML = html;
+        }
+
+        function toggleAccordion(id) {
+            const el = document.getElementById(id);
+            if(el.classList.contains('hidden')) el.classList.remove('hidden');
+            else el.classList.add('hidden');
+        }
+
+        // === 资产逻辑 ===
+        let isEyeOpen = true;
+        function toggleEye(e) {
+            e.stopPropagation();
+            isEyeOpen = !isEyeOpen;
+            document.querySelectorAll('.asset-val').forEach(el => {
+                el.innerText = isEyeOpen ? el.getAttribute('data-val') : '****';
+            });
+            document.getElementById('eyeIcon').className = isEyeOpen ? "fas fa-eye text-xs text-white/50 ml-2" : "fas fa-eye-slash text-xs text-white/50 ml-2";
+        }
+        function toggleWallet() {
+            const content = document.getElementById('walletContent');
+            const chevron = document.getElementById('walletChevron');
+            if(content.style.display === 'none') {
+                content.style.display = 'grid';
+                chevron.style.transform = 'rotate(0deg)';
+            } else {
+                content.style.display = 'none';
+                chevron.style.transform = 'rotate(180deg)';
+            }
+        }
+
+        // === 认证逻辑 ===
+        let isVerified = false;
+        function submitAuth() {
+            closePage('page-auth');
+            showToast('提交成功，审核中');
+            setTimeout(() => {
+                isVerified = true;
+                document.getElementById('auth-status-tag').innerText = "已认证";
+                document.getElementById('auth-status-tag').className = "text-[10px] text-green-600 bg-green-50 px-2 py-0.5 rounded";
+            }, 1000);
+        }
+
+        function checkWithdraw() {
+            if(!isVerified) {
+                alert('请先完成实名认证');
+                openPage('page-auth');
+            } else {
+                alert('跳转提现页面...');
+            }
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.classList.remove('hidden');
+            setTimeout(() => t.classList.add('hidden'), 2000);
+        }
+
+        // 初始化
+        switchTeamTab(1);
+    </script>
+</body>
+</html>

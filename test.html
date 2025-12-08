@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IM 测试 - 第一个消息</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            margin-top: 0;
+        }
+        #messages {
+            border: 1px solid #ddd;
+            height: 400px;
+            overflow-y: auto;
+            padding: 10px;
+            margin-bottom: 10px;
+            background: #fafafa;
+            border-radius: 4px;
+        }
+        .message {
+            margin: 10px 0;
+            padding: 10px;
+            background: white;
+            border-radius: 6px;
+            border-left: 3px solid #2196F3;
+        }
+        .message.sent {
+            background: #e3f2fd;
+            border-left-color: #1976D2;
+            text-align: right;
+        }
+        .message.received {
+            background: #f1f8e9;
+            border-left-color: #4caf50;
+        }
+        .message-info {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        .message-content {
+            word-wrap: break-word;
+        }
+        #input-area {
+            display: flex;
+            gap: 10px;
+        }
+        #messageInput {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        button {
+            padding: 12px 24px;
+            background: #2196F3;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        button:hover {
+            background: #1976D2;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .status {
+            padding: 12px;
+            margin-bottom: 15px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .status.connected {
+            background: #4caf50;
+            color: white;
+        }
+        .status.disconnected {
+            background: #f44336;
+            color: white;
+        }
+        .status.connecting {
+            background: #ff9800;
+            color: white;
+        }
+        .config-section {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+        }
+        .config-section label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        .config-section input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            box-sizing: border-box;
+        }
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎉 IM 测试 - 双向消息测试</h1>
+        
+        <div id="status" class="status disconnected">未连接</div>
+        
+        <div id="currentUserInfo" style="padding: 10px; margin-bottom: 15px; background: #e3f2fd; border-radius: 4px; border-left: 3px solid #2196F3;">
+            <strong>当前用户:</strong> <span id="currentUserIdDisplay">未设置</span>
+        </div>
+        
+        <div class="config-section">
+            <label>服务器配置</label>
+            <input type="text" id="serverUrl" value="ws://127.0.0.1:9003" placeholder="WebSocket 地址">
+            <input type="text" id="appKey" value="testapp" placeholder="App Key">
+        </div>
+        
+        <div class="config-section">
+            <label>用户配置</label>
+            <input type="text" id="userId" value="user001" placeholder="当前用户ID">
+            <input type="text" id="userToken" value="Cgd0ZXN0YXBwGiD370ENKIo7r0-lO6E64sOQ7z80qaLHzUuM2pECmH36Jg==" placeholder="用户 Token (从注册API获取)">
+            <div class="button-group">
+                <button onclick="connect()">连接</button>
+                <button onclick="disconnect()">断开</button>
+            </div>
+        </div>
+        
+        <div class="config-section">
+            <label>消息类型</label>
+            <select id="conversationType" onchange="onConversationTypeChange()" style="width: 100%; padding: 8px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 4px;">
+                <option value="1">单聊</option>
+                <option value="2">群聊</option>
+            </select>
+            <input type="text" id="targetUserId" value="user002" placeholder="目标用户ID / 群ID">
+        </div>
+        
+        <div class="config-section">
+            <label>群组管理</label>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <input type="text" id="groupNameInput" placeholder="群名称" style="flex: 1; min-width: 150px; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                <input type="text" id="groupMembersInput" placeholder="成员ID，用逗号分隔（如: user002,user003）" style="flex: 2; min-width: 200px; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                <button onclick="createGroup()" style="padding: 8px 16px; background: #4caf50; color: white; border: none; border-radius: 4px; cursor: pointer;">创建群组</button>
+            </div>
+            <div id="groupInfo" style="margin-top: 10px; padding: 8px; background: #f0f0f0; border-radius: 4px; display: none;">
+                <strong>当前群ID:</strong> <span id="currentGroupId"></span>
+            </div>
+        </div>
+        
+        <div id="messages"></div>
+        
+        <div id="input-area">
+            <input type="text" id="messageInput" placeholder="输入消息..." onkeypress="handleKeyPress(event)">
+            <button onclick="sendMessage()" id="sendBtn" disabled>发送</button>
+        </div>
+    </div>
+
+    <!-- 引入 SDK -->
+    <script src="./imsdk-web-master/dist/juggleim-min-1.9.5.js" onerror="console.error('SDK 文件加载失败！请检查文件路径是否正确'); alert('❌ SDK 文件加载失败！\\n\\n请确认：\\n1. 文件路径: ./imsdk-web-master/dist/juggleim-min-1.9.5.js\\n2. 文件是否存在\\n3. 如果直接打开HTML文件，请使用本地服务器（如: python -m http.server 8000）');"></script>
+    
+    <script>
+        let im = null;
+        let currentUserId = 'user001';
+        let targetUserId = 'user002';
+        let currentGroupId = null;
+        let conversationType = 1; // 1-单聊, 2-群聊
+        let isConnected = false;
+        
+        // API 配置
+        const API_URL = 'http://127.0.0.1:9001';
+        const APP_KEY = 'testapp';
+        const APP_SECRET = 'Zpzt0MoYRRiSKgJN'; // 从数据库获取的 app_secret
+        
+        // 简单的 SHA-1 实现（用于浏览器环境）
+        function sha1(message) {
+            function rotateLeft(n, s) {
+                return (n << s) | (n >>> (32 - s));
+            }
+            
+            function addUnsigned(x, y) {
+                const lsw = (x & 0xFFFF) + (y & 0xFFFF);
+                const msw = (x >> 16) + (y >> 16) + (lsw >> 16);
+                return (msw << 16) | (lsw & 0xFFFF);
+            }
+            
+            function sha1F(t, b, c, d) {
+                if (t < 20) return (b & c) | ((~b) & d);
+                if (t < 40) return b ^ c ^ d;
+                if (t < 60) return (b & c) | (b & d) | (c & d);
+                return b ^ c ^ d;
+            }
+            
+            function sha1K(t) {
+                return (t < 20) ? 0x5A827999 : (t < 40) ? 0x6ED9EBA1 : (t < 60) ? 0x8F1BBCDC : 0xCA62C1D6;
+            }
+            
+            const msg = unescape(encodeURIComponent(message));
+            const msgLength = msg.length;
+            const wordArray = [];
+            
+            for (let i = 0; i < msgLength - 3; i += 4) {
+                let j = msg.charCodeAt(i) << 24 | msg.charCodeAt(i + 1) << 16 | msg.charCodeAt(i + 2) << 8 | msg.charCodeAt(i + 3);
+                wordArray.push(j);
+            }
+            
+            let i;
+            switch (msgLength % 4) {
+                case 0: i = 0x080000000; break;
+                case 1: i = msg.charCodeAt(msgLength - 1) << 24 | 0x0800000; break;
+                case 2: i = msg.charCodeAt(msgLength - 2) << 24 | msg.charCodeAt(msgLength - 1) << 16 | 0x08000; break;
+                case 3: i = msg.charCodeAt(msgLength - 3) << 24 | msg.charCodeAt(msgLength - 2) << 16 | msg.charCodeAt(msgLength - 1) << 8 | 0x80; break;
+            }
+            wordArray.push(i);
+            
+            while ((wordArray.length % 16) !== 14) wordArray.push(0);
+            wordArray.push(msgLength >>> 29);
+            wordArray.push((msgLength << 3) & 0x0ffffffff);
+            
+            const H = [0x67452301, 0xEFCDAB89, 0x98BADCFE, 0x10325476, 0xC3D2E1F0];
+            
+            for (let blockStart = 0; blockStart < wordArray.length; blockStart += 16) {
+                const W = wordArray.slice(blockStart, blockStart + 16);
+                for (let i = 16; i <= 79; i++) {
+                    W[i] = rotateLeft(W[i - 3] ^ W[i - 8] ^ W[i - 14] ^ W[i - 16], 1);
+                }
+                
+                let A = H[0], B = H[1], C = H[2], D = H[3], E = H[4];
+                
+                for (let t = 0; t <= 79; t++) {
+                    const temp = addUnsigned(addUnsigned(addUnsigned(addUnsigned(rotateLeft(A, 5), sha1F(t, B, C, D)), E), W[t]), sha1K(t));
+                    E = D;
+                    D = C;
+                    C = rotateLeft(B, 30);
+                    B = A;
+                    A = temp;
+                }
+                
+                H[0] = addUnsigned(H[0], A);
+                H[1] = addUnsigned(H[1], B);
+                H[2] = addUnsigned(H[2], C);
+                H[3] = addUnsigned(H[3], D);
+                H[4] = addUnsigned(H[4], E);
+            }
+            
+            let hex = '';
+            for (let i = 0; i < H.length; i++) {
+                // 确保正确处理 32 位无符号整数
+                let h = H[i];
+                // JavaScript 的位运算会转换为 32 位有符号整数，需要转换回无符号
+                // 使用无符号右移来确保是正数
+                h = h >>> 0;
+                h = h.toString(16);
+                // 确保是 8 个十六进制字符（小写）
+                while (h.length < 8) {
+                    h = '0' + h;
+                }
+                hex += h;
+            }
+            return hex;
+        }
+        
+        // 生成签名
+        function generateSignature() {
+            // 生成随机 nonce（8字节，16个十六进制字符）
+            const nonce = Array.from(crypto.getRandomValues(new Uint8Array(8)))
+                .map(b => b.toString(16).padStart(2, '0')).join('');
+            // timestamp 必须是字符串格式
+            const timestamp = Date.now().toString();
+            // 签名字符串：appSecret + nonce + timestamp
+            const message = APP_SECRET + nonce + timestamp;
+            const signature = sha1(message);
+            
+            // 验证签名生成（与 Node.js 对比）
+            const testStr = APP_SECRET + '1234567890abcdef' + '1234567890123';
+            const testSig = sha1(testStr);
+            const expectedSig = '31bd2a57453fab94dda24fad5dda11bfccd54c95';
+            if (testSig !== expectedSig) {
+                console.warn('⚠️ SHA-1 实现可能有问题！测试签名不匹配');
+                console.warn('预期:', expectedSig);
+                console.warn('实际:', testSig);
+            }
+            
+            console.log('签名参数:', { 
+                appSecret: APP_SECRET, 
+                nonce, 
+                timestamp, 
+                message: APP_SECRET + nonce + timestamp,
+                signature 
+            });
+            
+            return Promise.resolve({ nonce, timestamp, signature });
+        }
+        
+        // 创建群组
+        async function createGroup() {
+            const groupName = document.getElementById('groupNameInput').value.trim();
+            const membersStr = document.getElementById('groupMembersInput').value.trim();
+            
+            if (!groupName) {
+                alert('请输入群名称');
+                return;
+            }
+            
+            if (!membersStr) {
+                alert('请输入至少一个成员ID（用逗号分隔）');
+                return;
+            }
+            
+            const memberIds = membersStr.split(',').map(id => id.trim()).filter(id => id);
+            if (memberIds.length === 0) {
+                alert('请输入至少一个成员ID');
+                return;
+            }
+            
+            // 确保创建者也在群中
+            if (!memberIds.includes(currentUserId)) {
+                memberIds.push(currentUserId);
+            }
+            
+            try {
+                const { nonce, timestamp, signature } = await generateSignature();
+                
+                // 生成群ID（如果没有指定，服务器也会自动生成）
+                const tempGroupId = 'group_' + Date.now();
+                
+                const response = await fetch(`${API_URL}/apigateway/groups/add`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'appkey': APP_KEY,
+                        'nonce': nonce,
+                        'timestamp': timestamp,  // 已经是字符串
+                        'signature': signature
+                    },
+                    body: JSON.stringify({
+                        group_id: tempGroupId, // 可以指定或让服务器生成
+                        group_name: groupName,
+                        member_ids: memberIds
+                    })
+                });
+                
+                const result = await response.json();
+                console.log('创建群组响应:', result);
+                
+                if (result.code === 0 || result.code === 200) {
+                    // 群ID 可能从服务器返回，也可能使用我们提供的
+                    const groupId = result.data?.group_id || result.data?.groupId || tempGroupId;
+                    currentGroupId = groupId;
+                    document.getElementById('currentGroupId').textContent = groupId;
+                    document.getElementById('groupInfo').style.display = 'block';
+                    document.getElementById('targetUserId').value = groupId;
+                    document.getElementById('conversationType').value = '2';
+                    conversationType = 2;
+                    addSystemMessage(`✅ 群组创建成功！群ID: ${groupId}`);
+                    
+                    // 清空输入框
+                    document.getElementById('groupNameInput').value = '';
+                    document.getElementById('groupMembersInput').value = '';
+                } else {
+                    addSystemMessage('❌ 创建群组失败: ' + (result.msg || result.message || '未知错误，代码: ' + result.code));
+                }
+            } catch (error) {
+                console.error('创建群组失败:', error);
+                addSystemMessage('❌ 创建群组失败: ' + error.message);
+            }
+        }
+        
+        // 切换对话类型
+        function onConversationTypeChange() {
+            const select = document.getElementById('conversationType');
+            conversationType = parseInt(select.value);
+            const targetInput = document.getElementById('targetUserId');
+            
+            if (conversationType === 2) {
+                // 群聊
+                targetInput.placeholder = '群ID';
+                if (currentGroupId) {
+                    targetInput.value = currentGroupId;
+                }
+            } else {
+                // 单聊
+                targetInput.placeholder = '目标用户ID';
+                if (!targetInput.value || targetInput.value === currentGroupId) {
+                    targetInput.value = 'user002';
+                }
+            }
+        }
+        
+        // 初始化 SDK
+        function initSDK() {
+            // 检查 SDK 是否加载
+            if (typeof JuggleIM === 'undefined') {
+                alert('❌ SDK 未加载！\n\n请确认：\n1. 已执行 npm run release\n2. SDK 路径正确\n3. 文件存在\n4. 查看浏览器控制台的错误信息');
+                console.error('SDK 加载失败，请检查 script 标签路径');
+                return false;
+            }
+            
+            // 尝试不同的访问方式
+            console.log('JuggleIM 对象:', JuggleIM);
+            console.log('JuggleIM.default:', JuggleIM.default);
+            
+            // SDK 导出的是一个包含 init 方法的对象
+            if (JuggleIM && JuggleIM.default && typeof JuggleIM.default.init === 'function') {
+                // 先调用 init 来初始化 SDK
+                const serverUrl = document.getElementById('serverUrl').value;
+                const appKey = document.getElementById('appKey').value;
+                
+                try {
+                    im = JuggleIM.default.init({
+                        appkey: appKey,
+                        serverList: [serverUrl],  // 直接提供服务器地址列表，跳过导航服务
+                        navList: []  // 设置为空数组，避免使用默认的假导航服务器
+                    });
+                    console.log('SDK 初始化成功，im 对象:', im);
+                    console.log('im 对象的方法:', Object.keys(im));
+                } catch (error) {
+                    console.error('调用 init 时出错:', error);
+                    alert('初始化 SDK 时出错: ' + error.message);
+                    return false;
+                }
+            } else if (JuggleIM && typeof JuggleIM.init === 'function') {
+                // 如果直接是 init 方法
+                const serverUrl = document.getElementById('serverUrl').value;
+                const appKey = document.getElementById('appKey').value;
+                
+                try {
+                    im = JuggleIM.init({
+                        appkey: appKey,
+                        serverList: [serverUrl],  // 直接提供服务器地址列表，跳过导航服务
+                        navList: []  // 设置为空数组，避免使用默认的假导航服务器
+                    });
+                    console.log('SDK 初始化成功（直接方式），im 对象:', im);
+                } catch (error) {
+                    console.error('调用 init 时出错:', error);
+                    alert('初始化 SDK 时出错: ' + error.message);
+                    return false;
+                }
+            } else {
+                alert('❌ SDK 初始化失败！\n\nSDK 对象格式不正确。\n请检查浏览器控制台。');
+                console.error('JuggleIM:', JuggleIM);
+                console.error('尝试访问:', {default: JuggleIM.default, direct: JuggleIM});
+                return false;
+            }
+            
+            // 检查 im 对象是否有必要的方法
+            if (!im || typeof im.connect !== 'function') {
+                alert('❌ SDK 初始化失败！\n\nim 对象缺少必要的方法。\n请检查浏览器控制台。');
+                console.error('im 对象:', im);
+                console.error('im 对象的键:', Object.keys(im || {}));
+                return false;
+            }
+            
+            // 监听连接状态 - 使用事件监听方式（在 init 之后才能使用）
+            im.on(im.Event.STATE_CHANGED, (data) => {
+                console.log('连接状态变化:', data);
+                const { state, code, user } = data;
+                
+                if (state === im.ConnectionState.CONNECTED) {
+                    isConnected = true;
+                    document.getElementById('sendBtn').disabled = false;
+                    updateStatus('connected');
+                    addSystemMessage('✅ 连接成功！用户ID: ' + (user.id || ''));
+                } else if (state === im.ConnectionState.DISCONNECTED) {
+                    isConnected = false;
+                    document.getElementById('sendBtn').disabled = true;
+                    updateStatus('disconnected');
+                    addSystemMessage('❌ 连接断开');
+                } else if (state === im.ConnectionState.CONNECTING) {
+                    updateStatus('connecting');
+                    addSystemMessage('🔄 连接中...');
+                } else if (state === im.ConnectionState.RECONNECTING) {
+                    updateStatus('connecting');
+                    addSystemMessage('🔄 重新连接中...');
+                }
+            });
+            
+            // 监听消息 - 使用事件监听方式
+            im.on(im.Event.MESSAGE_RECEIVED, (message, isPullFinished) => {
+                console.log('收到消息:', message, 'isPullFinished:', isPullFinished);
+                addMessage(message, 'received');
+            });
+            
+            return true;
+        }
+        
+        // 连接服务器
+        function connect() {
+            currentUserId = document.getElementById('userId').value;
+            const token = document.getElementById('userToken').value;
+            
+            if (!currentUserId) {
+                alert('请输入用户ID');
+                return;
+            }
+            
+            if (!token) {
+                alert('⚠️ 请输入 Token！\n\nToken 需要通过注册用户 API 获取：\nPOST /apigateway/users/register');
+                return;
+            }
+            
+            // 更新当前用户显示
+            document.getElementById('currentUserIdDisplay').textContent = currentUserId;
+            
+            // 每次都重新初始化 SDK（确保事件监听器正确设置）
+            if (!initSDK()) {
+                return;
+            }
+            
+            // 确保 im 对象已初始化
+            if (!im) {
+                alert('❌ SDK 未正确初始化！请查看控制台了解详情。');
+                console.error('im 对象为空');
+                return;
+            }
+            
+            // 检查必要的方法是否存在
+            if (typeof im.connect !== 'function') {
+                alert('❌ im.connect 方法不存在！\n\n请检查 SDK 是否正确加载。\n查看控制台了解详情。');
+                console.error('im 对象:', im);
+                console.error('im 对象的方法:', Object.keys(im));
+                return;
+            }
+            
+            updateStatus('connecting');
+            
+            // 添加错误处理 - connect 方法需要传入 { token } 对象
+            try {
+                console.log('准备连接，token:', token.substring(0, 20) + '...');
+                im.connect({ token: token }).then((user) => {
+                    console.log('连接成功，用户信息:', user);
+                    // 连接成功后会通过 STATE_CHANGED 事件通知，这里不需要额外处理
+                }).catch((error) => {
+                    console.error('连接失败:', error);
+                    let errorMsg = '连接失败';
+                    if (error && error.msg) {
+                        errorMsg += ': ' + error.msg;
+                    } else if (error && error.code) {
+                        errorMsg += ': 错误代码 ' + error.code;
+                    } else if (error && error.message) {
+                        errorMsg += ': ' + error.message;
+                    } else if (typeof error === 'string') {
+                        errorMsg += ': ' + error;
+                    }
+                    alert(errorMsg);
+                    updateStatus('disconnected');
+                    addSystemMessage('❌ ' + errorMsg);
+                });
+            } catch (error) {
+                console.error('调用 connect 时出错:', error);
+                alert('调用连接函数时出错: ' + (error.message || error));
+                updateStatus('disconnected');
+                addSystemMessage('❌ 调用连接函数时出错: ' + (error.message || error));
+            }
+        }
+        
+        // 断开连接
+        function disconnect() {
+            if (im) {
+                im.disconnect();
+                isConnected = false;
+                document.getElementById('sendBtn').disabled = true;
+            }
+        }
+        
+        // 发送消息
+        function sendMessage() {
+            if (!isConnected) {
+                alert('请先连接服务器');
+                return;
+            }
+            
+            targetUserId = document.getElementById('targetUserId').value;
+            if (!targetUserId) {
+                alert('请输入目标用户ID');
+                return;
+            }
+            
+            const input = document.getElementById('messageInput');
+            const text = input.value.trim();
+            
+            if (!text) {
+                return;
+            }
+            
+            // 获取对话类型和目标ID
+            conversationType = parseInt(document.getElementById('conversationType').value);
+            const targetId = document.getElementById('targetUserId').value.trim();
+            
+            if (!targetId) {
+                alert(conversationType === 2 ? '请输入群ID' : '请输入目标用户ID');
+                return;
+            }
+            
+            // 群聊时必须使用群ID
+            if (conversationType === 2 && !currentGroupId && targetId) {
+                // 如果输入了群ID，使用它
+                if (targetId.startsWith('group_') || targetId.length > 10) {
+                    // 可能是群ID
+                } else {
+                    alert('请先创建群组或输入正确的群ID！\n\n群ID 通常是类似 "group_xxx" 的格式');
+                    return;
+                }
+            }
+            
+            // 发送消息 - 支持单聊和群聊
+            const finalTargetId = (conversationType === 2 && currentGroupId) ? currentGroupId : targetId;
+            
+            im.sendMessage({
+                conversationType: conversationType === 2 ? im.ConversationType.GROUP : im.ConversationType.PRIVATE,
+                conversationId: finalTargetId,
+                name: im.MessageType.TEXT, // 消息类型名称
+                content: {
+                    contentType: 'text',
+                    content: text
+                }
+            }).then((message) => {
+                console.log('消息发送成功:', message);
+                addMessage(message, 'sent');
+                input.value = '';
+            }).catch((error) => {
+                console.error('发送失败:', error);
+                let errorMsg = '发送失败';
+                if (error && error.error && error.error.msg) {
+                    errorMsg += ': ' + error.error.msg;
+                } else if (error && error.msg) {
+                    errorMsg += ': ' + error.msg;
+                } else if (error && error.message) {
+                    errorMsg += ': ' + error.message;
+                }
+                alert(errorMsg);
+            });
+        }
+        
+        // 添加消息到界面
+        function addMessage(message, type) {
+            const messagesDiv = document.getElementById('messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message ' + type;
+            
+            // 处理消息时间戳 - 可能是 sentTime 或 timestamp
+            const timestamp = message.sentTime || message.timestamp || Date.now();
+            const time = new Date(timestamp).toLocaleTimeString();
+            
+            // 处理发送者信息 - 可能是 sender.id 或 senderUserId
+            const senderId = (message.sender && message.sender.id) || message.senderUserId || '未知';
+            
+            // 处理消息内容
+            const content = (message.content && message.content.content) || message.content || '';
+            
+            messageDiv.innerHTML = `
+                <div class="message-info">
+                    <strong>${senderId}</strong> 
+                    <span style="margin-left: 10px; color: #999;">${time}</span>
+                </div>
+                <div class="message-content">${escapeHtml(content)}</div>
+            `;
+            
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+        
+        // 添加系统消息
+        function addSystemMessage(text) {
+            const messagesDiv = document.getElementById('messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message';
+            messageDiv.style.background = '#fff3cd';
+            messageDiv.style.borderLeftColor = '#ffc107';
+            messageDiv.innerHTML = `<div style="color: #856404;">${text}</div>`;
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+        
+        // HTML 转义
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // 更新连接状态
+        function updateStatus(status) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.className = 'status ' + status;
+            
+            const statusText = {
+                'connected': '✅ 已连接',
+                'connecting': '🔄 连接中...',
+                'disconnected': '❌ 未连接',
+                'failure': '❌ 连接失败'
+            };
+            
+            statusDiv.textContent = statusText[status] || status;
+        }
+        
+        // 回车发送
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+        
+        // 页面加载时初始化
+        window.onload = function() {
+            // 检查是否使用 file:// 协议
+            if (window.location.protocol === 'file:') {
+                addSystemMessage('⚠️ 检测到使用 file:// 协议，建议使用本地服务器运行以避免 CORS 问题');
+                addSystemMessage('💡 运行命令: python3 -m http.server 8000 或 npx http-server -p 8000');
+            }
+            
+            addSystemMessage('📱 页面加载完成，请配置用户信息并连接');
+            
+            // 检查 SDK 是否加载
+            setTimeout(function() {
+                if (typeof JuggleIM === 'undefined') {
+                    addSystemMessage('⚠️ SDK 未加载，请检查 script 标签路径');
+                    console.error('SDK 文件路径:', './imsdk-web-master/dist/juggleim-min-1.9.5.js');
+                } else {
+                    console.log('SDK 加载成功:', JuggleIM);
+                    addSystemMessage('✅ SDK 加载成功');
+                }
+            }, 500);
+            
+            // 初始化当前用户显示
+            const userIdInput = document.getElementById('userId');
+            if (userIdInput.value) {
+                document.getElementById('currentUserIdDisplay').textContent = userIdInput.value;
+            }
+            // 监听用户ID输入变化
+            userIdInput.addEventListener('input', function() {
+                if (!isConnected) {
+                    document.getElementById('currentUserIdDisplay').textContent = this.value || '未设置';
+                }
+            });
+        };
+    </script>
+</body>
+</html>
+

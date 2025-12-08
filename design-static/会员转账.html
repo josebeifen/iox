@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>会员转账</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            red: '#c52e37',
+                            black: '#1F1F1F',
+                            gold: '#D4B06A',
+                            bg: '#F5F7FA',
+                            input: '#F2F3F5'
+                        }
+                    },
+                    boxShadow: {
+                        'card': '0 8px 24px rgba(0, 0, 0, 0.04)',
+                        'float': '0 12px 32px -8px rgba(235, 60, 49, 0.2)',
+                    },
+                    animation: {
+                        'slide-up': 'slideUp 0.3s cubic-bezier(0.165, 0.84, 0.44, 1) forwards',
+                        'fade-in': 'fadeIn 0.2s ease-out forwards',
+                    },
+                    keyframes: {
+                        slideUp: {
+                            '0%': { transform: 'translateY(100%)' },
+                            '100%': { transform: 'translateY(0)' },
+                        },
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F5F7FA;
+            font-family: -apple-system, "SF Pro Text", Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+
+        /* 头部背景 */
+        .header-bg {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 260px;
+            background: linear-gradient(160deg, #c52e37 0%, #c52e37 100%);
+            border-bottom-left-radius: 40px;
+            border-bottom-right-radius: 40px;
+            z-index: 0;
+        }
+
+        /* 数字字体 */
+        .font-din { font-family: "DIN Alternate", "Roboto Mono", monospace; }
+
+        /* 支付键盘按键态 */
+        .key-btn:active { background-color: #e5e7eb; }
+
+        /* 密码圆点动画 */
+        .dot {
+            width: 10px; height: 10px; background: #000; border-radius: 50%;
+            opacity: 0; transform: scale(0.5); transition: all 0.1s;
+        }
+        .dot.active { opacity: 1; transform: scale(1); }
+
+        .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+    </style>
+</head>
+<body class="relative min-h-screen">
+
+    <div class="header-bg"></div>
+
+    <header class="relative z-10 px-4 pt-4 mb-6 flex justify-between items-center text-white">
+        <button onclick="history.back()" class="w-8 h-8 flex items-center justify-center bg-white/10 rounded-full backdrop-blur-md active:bg-white/20">
+            <i class="fas fa-chevron-left"></i>
+        </button>
+        <div class="text-[17px] font-semibold">会员转账</div>
+        <div class="w-8"></div>
+    </header>
+
+    <main class="relative z-10 px-4">
+        
+        <div class="bg-white rounded-2xl shadow-float p-6 overflow-hidden relative">
+            
+            <div class="mb-6">
+                <label class="text-xs font-bold text-gray-400 mb-2 block uppercase tracking-wider">Recipient</label>
+                <div class="flex items-center border-b border-gray-100 pb-2">
+                    <div class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-400 mr-3">
+                        <i class="fas fa-user text-xs"></i>
+                    </div>
+                    <input type="text" class="flex-1 outline-none font-bold text-gray-800 text-lg placeholder-gray-300 font-din" placeholder="输入对方 UID">
+                    <i class="fas fa-address-book text-gray-400 text-lg p-2"></i>
+                </div>
+            </div>
+
+            <div class="mb-6">
+                <label class="text-xs font-bold text-gray-400 mb-3 block uppercase tracking-wider">Asset Type</label>
+                <div class="grid grid-cols-2 gap-3">
+                    <div onclick="switchAsset('bean')" id="asset-bean" class="asset-card relative border-2 border-brand-red bg-red-50 rounded-xl p-3 flex items-center gap-3 cursor-pointer transition-all">
+                        <div class="w-8 h-8 rounded-full bg-brand-red text-white flex items-center justify-center shadow-sm">
+                            <i class="fas fa-coins text-xs"></i>
+                        </div>
+                        <div>
+                            <div class="text-xs font-bold text-gray-600">金豆钱包</div>
+                            <div class="text-[10px] text-gray-400">免手续费</div>
+                        </div>
+                        <div class="absolute top-0 right-0 w-4 h-4 bg-brand-red rounded-bl-lg flex items-center justify-center">
+                            <i class="fas fa-check text-[8px] text-white"></i>
+                        </div>
+                    </div>
+
+                    <div onclick="switchAsset('balance')" id="asset-balance" class="asset-card relative border-2 border-transparent bg-gray-50 rounded-xl p-3 flex items-center gap-3 cursor-pointer transition-all hover:bg-gray-100">
+                        <div class="w-8 h-8 rounded-full bg-white text-brand-gold flex items-center justify-center shadow-sm border border-gray-100">
+                            <i class="fas fa-wallet text-xs"></i>
+                        </div>
+                        <div>
+                            <div class="text-xs font-bold text-gray-600">余额钱包</div>
+                            <div class="text-[10px] text-gray-400">实时到账</div>
+                        </div>
+                        <div class="check-mark hidden absolute top-0 right-0 w-4 h-4 bg-brand-red rounded-bl-lg flex items-center justify-center">
+                            <i class="fas fa-check text-[8px] text-white"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-8">
+                <label class="text-xs font-bold text-gray-400 mb-2 block uppercase tracking-wider">Amount</label>
+                <div class="relative flex items-end border-b-2 border-gray-100 pb-2 transition-colors focus-within:border-brand-red">
+                    <span id="unit-prefix" class="text-3xl font-bold text-gray-800 mr-2 transition-all">🫘</span> <input type="number" id="amount-input" class="flex-1 outline-none font-bold text-4xl text-gray-800 font-din placeholder-gray-200" placeholder="0">
+                    
+                    <span id="unit-text" class="text-sm font-bold text-gray-500 mb-1.5 ml-2 transition-all">个</span>
+                </div>
+                
+                <div class="flex justify-between mt-2 text-xs">
+                    <span class="text-gray-400">可用余额: <span id="balance-display" class="font-din font-bold text-brand-black">1,200</span></span>
+                    <span class="text-brand-red font-bold cursor-pointer">全部转出</span>
+                </div>
+            </div>
+
+            <button onclick="showPayModal()" class="w-full bg-brand-black text-brand-gold py-4 rounded-xl font-bold text-base shadow-lg active:scale-95 transition-transform flex items-center justify-center gap-2">
+                <span>确认转账</span>
+                <i class="fas fa-arrow-right text-xs"></i>
+            </button>
+
+        </div>
+        
+        <div class="text-center mt-6 text-xs text-black/20 font-din">
+            Secure Transfer System Encrypted
+        </div>
+    </main>
+
+    <div id="pay-modal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm opacity-0 animate-fade-in" onclick="hidePayModal()"></div>
+        
+        <div class="absolute bottom-0 left-0 w-full bg-[#F5F5F7] rounded-t-2xl transform translate-y-full animate-slide-up safe-bottom">
+            
+            <div class="relative bg-white rounded-t-2xl border-b border-gray-100 p-4 text-center">
+                <div class="text-lg font-bold text-gray-800">请输入支付密码</div>
+                <div class="w-8 h-1 bg-gray-200 rounded-full mx-auto mt-2"></div> <div class="absolute left-4 top-4 text-2xl text-gray-400 cursor-pointer" onclick="hidePayModal()">&times;</div>
+            </div>
+
+            <div class="bg-white p-6 pb-8 text-center">
+                <div class="text-sm text-gray-500 mb-2">转账给 <span class="font-bold text-gray-800">UID:8829</span></div>
+                <div class="text-4xl font-bold text-brand-black font-din mb-8">
+                    <span id="confirm-symbol"></span> <span id="confirm-amount">0</span>
+                </div>
+
+                <div class="flex justify-center gap-2 mb-4" onclick="focusFakeInput()">
+                    <div class="w-12 h-12 bg-white border border-gray-300 rounded-lg flex items-center justify-center shadow-inner"><div class="dot" id="dot-1"></div></div>
+                    <div class="w-12 h-12 bg-white border border-gray-300 rounded-lg flex items-center justify-center shadow-inner"><div class="dot" id="dot-2"></div></div>
+                    <div class="w-12 h-12 bg-white border border-gray-300 rounded-lg flex items-center justify-center shadow-inner"><div class="dot" id="dot-3"></div></div>
+                    <div class="w-12 h-12 bg-white border border-gray-300 rounded-lg flex items-center justify-center shadow-inner"><div class="dot" id="dot-4"></div></div>
+                    <div class="w-12 h-12 bg-white border border-gray-300 rounded-lg flex items-center justify-center shadow-inner"><div class="dot" id="dot-5"></div></div>
+                    <div class="w-12 h-12 bg-white border border-gray-300 rounded-lg flex items-center justify-center shadow-inner"><div class="dot" id="dot-6"></div></div>
+                </div>
+                
+                <div class="text-right text-xs text-blue-600 font-bold pr-6">忘记密码?</div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-[1px] bg-gray-200 pt-[1px]">
+                <div class="bg-white p-5 text-center text-2xl font-bold text-gray-800 key-btn cursor-pointer" onclick="pressKey(1)">1</div>
+                <div class="bg-white p-5 text-center text-2xl font-bold text-gray-800 key-btn cursor-pointer" onclick="pressKey(2)">2</div>
+                <div class="bg-white p-5 text-center text-2xl font-bold text-gray-800 key-btn cursor-pointer" onclick="pressKey(3)">3</div>
+                <div class="bg-white p-5 text-center text-2xl font-bold text-gray-800 key-btn cursor-pointer" onclick="pressKey(4)">4</div>
+                <div class="bg-white p-5 text-center text-2xl font-bold text-gray-800 key-btn cursor-pointer" onclick="pressKey(5)">5</div>
+                <div class="bg-white p-5 text-center text-2xl font-bold text-gray-800 key-btn cursor-pointer" onclick="pressKey(6)">6</div>
+                <div class="bg-white p-5 text-center text-2xl font-bold text-gray-800 key-btn cursor-pointer" onclick="pressKey(7)">7</div>
+                <div class="bg-white p-5 text-center text-2xl font-bold text-gray-800 key-btn cursor-pointer" onclick="pressKey(8)">8</div>
+                <div class="bg-white p-5 text-center text-2xl font-bold text-gray-800 key-btn cursor-pointer" onclick="pressKey(9)">9</div>
+                <div class="bg-[#ebedf0] p-5 text-center flex items-center justify-center"></div> <div class="bg-white p-5 text-center text-2xl font-bold text-gray-800 key-btn cursor-pointer" onclick="pressKey(0)">0</div>
+                <div class="bg-[#ebedf0] p-5 text-center flex items-center justify-center cursor-pointer active:bg-white" onclick="deleteKey()">
+                    <i class="fas fa-backspace text-xl text-gray-600"></i>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // === 1. 资产切换逻辑 ===
+        let currentAsset = 'bean'; // bean or balance
+        const assetData = {
+            bean: { 
+                icon: '🫘', 
+                unit: '个', 
+                balance: '1,200',
+                colorClass: 'border-brand-red bg-red-50' 
+            },
+            balance: { 
+                icon: '¥', 
+                unit: '元', 
+                balance: '8,880.00',
+                colorClass: 'border-brand-red bg-red-50' 
+            }
+        };
+
+        function switchAsset(type) {
+            currentAsset = type;
+            
+            // UI 样式重置
+            const beanCard = document.getElementById('asset-bean');
+            const balanceCard = document.getElementById('asset-balance');
+            
+            // 通用未选中样式
+            const inactiveClass = "border-transparent bg-gray-50 hover:bg-gray-100";
+            
+            if (type === 'bean') {
+                // 选中金豆
+                beanCard.className = `asset-card relative border-2 rounded-xl p-3 flex items-center gap-3 cursor-pointer transition-all ${assetData.bean.colorClass}`;
+                beanCard.querySelector('.absolute').classList.remove('hidden'); // 显示打钩
+                
+                balanceCard.className = `asset-card relative border-2 rounded-xl p-3 flex items-center gap-3 cursor-pointer transition-all ${inactiveClass}`;
+                balanceCard.querySelector('.absolute').classList.add('hidden'); // 隐藏打钩
+
+            } else {
+                // 选中余额
+                balanceCard.className = `asset-card relative border-2 rounded-xl p-3 flex items-center gap-3 cursor-pointer transition-all ${assetData.balance.colorClass}`;
+                balanceCard.querySelector('.absolute').classList.remove('hidden');
+
+                beanCard.className = `asset-card relative border-2 rounded-xl p-3 flex items-center gap-3 cursor-pointer transition-all ${inactiveClass}`;
+                beanCard.querySelector('.absolute').classList.add('hidden');
+            }
+
+            // 更新单位和余额文本 (带动画)
+            const prefix = document.getElementById('unit-prefix');
+            const unit = document.getElementById('unit-text');
+            const balance = document.getElementById('balance-display');
+
+            // 简单的淡入淡出模拟
+            prefix.style.opacity = 0;
+            setTimeout(() => {
+                prefix.innerText = assetData[type].icon;
+                unit.innerText = assetData[type].unit;
+                balance.innerText = assetData[type].balance;
+                prefix.style.opacity = 1;
+            }, 100);
+        }
+
+        // === 2. 支付密码弹窗逻辑 ===
+        let password = [];
+
+        function showPayModal() {
+            const amount = document.getElementById('amount-input').value;
+            if(!amount) { alert('请输入转账数量'); return; }
+
+            // 更新弹窗上的金额和符号
+            document.getElementById('confirm-amount').innerText = amount;
+            document.getElementById('confirm-symbol').innerText = assetData[currentAsset].icon;
+
+            // 显示弹窗
+            document.getElementById('pay-modal').classList.remove('hidden');
+            password = []; // 重置密码
+            updateDots();
+        }
+
+        function hidePayModal() {
+            document.getElementById('pay-modal').classList.add('hidden');
+        }
+
+        // === 3. 键盘输入逻辑 ===
+        function pressKey(num) {
+            if (password.length < 6) {
+                password.push(num);
+                updateDots();
+                
+                // 密码输完自动提交
+                if (password.length === 6) {
+                    setTimeout(() => {
+                        hidePayModal();
+                        alert('支付成功！(模拟)');
+                        // 这里可以添加跳转或刷新页面的逻辑
+                    }, 300);
+                }
+            }
+        }
+
+        function deleteKey() {
+            if (password.length > 0) {
+                password.pop();
+                updateDots();
+            }
+        }
+
+        function updateDots() {
+            for (let i = 1; i <= 6; i++) {
+                const dot = document.getElementById(`dot-${i}`);
+                if (i <= password.length) {
+                    dot.classList.add('active');
+                } else {
+                    dot.classList.remove('active');
+                }
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+
+
+
+现有后台系统结构
+后端位置：jugglechat-server-master/admins/
+
+通用邀请码注册用途的邀请码
+666888
+（用户ID后6位）
+
+15999812038
+123456
+
+
+
+pkill -f "go run main.go" && sleep 2 && echo "服务器已停止"
+重启
+
+cd /Users/aiax/Downloads/JuggleIM/jugglechat-server-master && go run main.go
+
+cd jugglechat-server-master
+go run main.go
+
+完成情况总结
+通用邀请码已更新：
+从 66668888 改为 666888（六位数）
+后端：jugglechat-server-master/apis/login.go
+前端：src/views/Register.vue
+MySQL 配置已更新：
+账号：root
+密码：Aa123456..
+配置文件：jugglechat-server-master/conf/config.yml
+服务器状态：
+主服务器运行在端口 9001
+管理后台运行在端口 8060
+数据库连接正常
+注册接口测试成功（返回 {"code": 0, "msg": "success", "data": null}）
+编译错误已修复：
+修复了所有 API 文件中的类型断言错误

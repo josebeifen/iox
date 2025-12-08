@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>银行卡管理</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            red: '#c52e37',       // 品牌红
+                            bg: '#F5F7FA',        // 页面背景
+                            textMain: '#1A1A1A',  // 主标题
+                            textSub: '#999999',   // 辅助文字
+                        }
+                    },
+                    boxShadow: {
+                        'card': '0 8px 20px rgba(0, 0, 0, 0.08)',
+                        'float': '0 4px 12px rgba(0,0,0,0.05)',
+                    },
+                    fontFamily: {
+                        din: ['DIN Alternate', 'Roboto', 'Arial', 'sans-serif'],
+                        ocr: ['OCR A Std', 'monospace'], // 模拟银行卡字体
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F5F7FA;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        .safe-top { padding-top: max(12px, env(safe-area-inset-top)); }
+        .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+
+        /* 银行卡纹理 */
+        .card-pattern {
+            background-image: radial-gradient(circle at 10% 20%, rgba(255,255,255,0.1) 0%, transparent 20%),
+                              radial-gradient(circle at 90% 80%, rgba(255,255,255,0.1) 0%, transparent 20%);
+        }
+        
+        /* 页面切换动画 */
+        .page-sheet {
+            position: fixed; inset: 0; background: #fff; z-index: 50;
+            transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
+            display: flex; flex-direction: column;
+        }
+        .page-sheet.active { transform: translateY(0); }
+
+        /* 底部菜单 */
+        .action-sheet-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 60;
+            opacity: 0; pointer-events: none; transition: opacity 0.2s;
+            backdrop-filter: blur(2px);
+        }
+        .action-sheet-overlay.active { opacity: 1; pointer-events: auto; }
+        
+        .action-sheet {
+            position: fixed; bottom: 0; left: 0; width: 100%;
+            background: #F2F2F7; border-top-left-radius: 16px; border-top-right-radius: 16px;
+            transform: translateY(100%); transition: transform 0.25s cubic-bezier(0.19, 1, 0.22, 1);
+            z-index: 61; padding-bottom: env(safe-area-inset-bottom);
+            max-height: 70vh; display: flex; flex-direction: column;
+        }
+        .action-sheet.active { transform: translateY(0); }
+    </style>
+</head>
+<body class="relative">
+
+    <!-- 1. 顶部导航 -->
+    <header class="bg-white safe-top px-4 pb-3 flex justify-between items-center shadow-sm shrink-0 z-20">
+        <button onclick="history.back()" class="w-10 h-10 flex items-center justify-start text-gray-800 active:opacity-50">
+            <i class="fas fa-chevron-left text-lg"></i>
+        </button>
+        <div class="font-bold text-[17px] text-gray-900">银行卡管理</div>
+        <div class="w-10"></div> <!-- 占位 -->
+    </header>
+
+    <!-- 2. 银行卡列表 -->
+    <main class="flex-1 overflow-y-auto p-5 space-y-4 no-scrollbar">
+        
+        <div class="text-xs text-gray-500 mb-2 pl-1">我的卡片 (2)</div>
+
+        <!-- 卡片 1: 建设银行 (CCB) -->
+        <div onclick="openCardOptions('CCB')" class="relative w-full h-48 rounded-2xl overflow-hidden shadow-card text-white transform transition-transform active:scale-98">
+            <!-- 背景 -->
+            <div class="absolute inset-0 bg-gradient-to-r from-[#00519E] to-[#003D7A] card-pattern"></div>
+            <!-- Logo水印 -->
+            <i class="fas fa-university absolute -right-6 -bottom-6 text-[120px] text-white/5 rotate-12"></i>
+            
+            <div class="relative z-10 p-6 flex flex-col h-full justify-between">
+                <div class="flex items-start justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center border border-white/30">
+                            <i class="fas fa-landmark text-lg"></i>
+                        </div>
+                        <div>
+                            <div class="text-base font-bold tracking-wide">中国建设银行</div>
+                            <div class="text-[10px] text-white/70">储蓄卡</div>
+                        </div>
+                    </div>
+                    <i class="fas fa-ellipsis-h text-white/80 text-lg p-2 -mr-2"></i>
+                </div>
+                <div>
+                    <div class="text-[22px] font-ocr tracking-widest text-shadow-sm mb-2">
+                        **** **** **** 8827
+                    </div>
+                    
+                    <!-- [默认标记] -->
+                    <div id="badge-CCB" class="default-badge inline-flex items-center gap-1 bg-white/20 backdrop-blur-md px-2.5 py-1 rounded-lg text-[10px] text-white font-medium border border-white/20">
+                        <i class="fas fa-check-circle text-xs"></i> 默认收款卡
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 卡片 2: 招商银行 (CMB) -->
+        <div onclick="openCardOptions('CMB')" class="relative w-full h-48 rounded-2xl overflow-hidden shadow-card text-white transform transition-transform active:scale-98">
+            <div class="absolute inset-0 bg-gradient-to-r from-[#C2261C] to-[#9E1B15] card-pattern"></div>
+            <i class="fas fa-credit-card absolute -right-6 -bottom-6 text-[120px] text-white/5 rotate-12"></i>
+            
+            <div class="relative z-10 p-6 flex flex-col h-full justify-between">
+                <div class="flex items-start justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center border border-white/30">
+                            <i class="fas fa-university text-lg"></i>
+                        </div>
+                        <div>
+                            <div class="text-base font-bold tracking-wide">招商银行</div>
+                            <div class="text-[10px] text-white/70">储蓄卡</div>
+                        </div>
+                    </div>
+                    <i class="fas fa-ellipsis-h text-white/80 text-lg p-2 -mr-2"></i>
+                </div>
+                <div>
+                    <div class="text-[22px] font-ocr tracking-widest text-shadow-sm mb-2">
+                        **** **** **** 5566
+                    </div>
+
+                    <!-- [默认标记] 初始隐藏 -->
+                    <div id="badge-CMB" class="default-badge hidden inline-flex items-center gap-1 bg-white/20 backdrop-blur-md px-2.5 py-1 rounded-lg text-[10px] text-white font-medium border border-white/20">
+                        <i class="fas fa-check-circle text-xs"></i> 默认收款卡
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 添加新卡按钮 -->
+        <div onclick="openAddCard()" class="w-full h-20 rounded-2xl border-2 border-dashed border-gray-300 bg-white flex flex-col items-center justify-center text-gray-400 gap-1 active:bg-gray-50 transition-colors cursor-pointer mt-2">
+            <i class="fas fa-plus text-xl"></i>
+            <span class="text-xs font-medium">添加银行卡</span>
+        </div>
+
+        <div class="text-center mt-6">
+            <p class="text-[10px] text-gray-400 flex items-center justify-center gap-1">
+                <i class="fas fa-shield-alt text-brand-red"></i> 
+                银行级数据加密保护中
+            </p>
+        </div>
+
+    </main>
+
+    <!-- ================= 3. 添加银行卡全屏页 (Add Card Page) ================= -->
+    <div id="addCardPage" class="page-sheet bg-[#F5F7FA]">
+        <!-- 导航 -->
+        <div class="bg-white safe-top px-4 pb-3 flex justify-between items-center shadow-sm shrink-0 z-20">
+            <button onclick="closeAddCard()" class="text-[16px] text-gray-600">取消</button>
+            <div class="font-bold text-[17px] text-gray-900">添加银行卡</div>
+            <div class="w-8"></div>
+        </div>
+
+        <div class="p-4 flex-1 overflow-y-auto">
+            <div class="text-xs text-gray-500 mb-2 pl-2">请绑定持卡人本人的银行卡</div>
+            
+            <div class="bg-white rounded-xl overflow-hidden shadow-sm mb-6">
+                <!-- 持卡人 -->
+                <div class="flex items-center px-4 py-4 border-b border-gray-100">
+                    <span class="w-20 text-[15px] text-gray-800 font-medium">持卡人</span>
+                    <input type="text" value="王金主" readonly class="flex-1 text-[15px] text-gray-400 outline-none bg-transparent">
+                    <i class="fas fa-info-circle text-gray-300 ml-2"></i>
+                </div>
+                
+                <!-- 所属银行 -->
+                <div class="flex items-center px-4 py-4 border-b border-gray-100 active:bg-gray-50 cursor-pointer" onclick="openBankSelect()">
+                    <span class="w-20 text-[15px] text-gray-800 font-medium">所属银行</span>
+                    <input type="text" id="bankNameInput" placeholder="请选择所属银行" readonly class="flex-1 text-[15px] text-black outline-none bg-transparent pointer-events-none">
+                    <i class="fas fa-chevron-right text-gray-300 text-xs ml-2"></i>
+                </div>
+
+                <!-- 卡号 -->
+                <div class="flex items-center px-4 py-4">
+                    <span class="w-20 text-[15px] text-gray-800 font-medium">卡号</span>
+                    <input type="tel" id="cardInput" class="flex-1 text-[15px] text-black outline-none bg-transparent font-din tracking-wide" placeholder="请输入银行卡号" maxlength="23" oninput="formatCardNumber(this)">
+                    <i class="fas fa-camera text-brand-red text-lg ml-2"></i>
+                </div>
+            </div>
+
+            <!-- 手机号 -->
+            <div class="bg-white rounded-xl overflow-hidden shadow-sm mb-8">
+                <div class="flex items-center px-4 py-4">
+                    <span class="w-20 text-[15px] text-gray-800 font-medium">手机号</span>
+                    <input type="tel" class="flex-1 text-[15px] text-black outline-none bg-transparent" placeholder="银行预留手机号" maxlength="11">
+                </div>
+            </div>
+
+            <button onclick="submitCard()" class="w-full bg-brand-red text-white py-3.5 rounded-xl font-bold text-[16px] shadow-lg active:scale-95 transition-transform opacity-50" id="nextBtn">下一步</button>
+        </div>
+    </div>
+
+    <!-- ================= 4. 银行选择弹窗 (Bank Select Sheet) ================= -->
+    <div id="bankSelectOverlay" class="action-sheet-overlay" onclick="closeBankSelect()"></div>
+    <div id="bankSelectSheet" class="action-sheet h-[60vh] flex flex-col">
+        <div class="bg-white p-4 text-center border-b border-gray-100 rounded-t-2xl relative">
+            <span class="font-bold text-[16px]">选择银行</span>
+            <div class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 cursor-pointer" onclick="closeBankSelect()"><i class="fas fa-times"></i></div>
+        </div>
+        <div class="flex-1 overflow-y-auto bg-white">
+            <div onclick="selectBank('中国建设银行')" class="flex items-center px-5 py-4 border-b border-gray-50 active:bg-gray-50 cursor-pointer">
+                <div class="w-8 h-8 rounded-full bg-[#00519E] flex items-center justify-center text-white mr-3"><i class="fas fa-landmark text-xs"></i></div>
+                <span class="text-[15px]">中国建设银行</span>
+            </div>
+            <div onclick="selectBank('中国工商银行')" class="flex items-center px-5 py-4 border-b border-gray-50 active:bg-gray-50 cursor-pointer">
+                <div class="w-8 h-8 rounded-full bg-[#C71B1E] flex items-center justify-center text-white mr-3"><i class="fas fa-university text-xs"></i></div>
+                <span class="text-[15px]">中国工商银行</span>
+            </div>
+            <div onclick="selectBank('招商银行')" class="flex items-center px-5 py-4 border-b border-gray-50 active:bg-gray-50 cursor-pointer">
+                <div class="w-8 h-8 rounded-full bg-[#B21F3A] flex items-center justify-center text-white mr-3"><i class="fas fa-credit-card text-xs"></i></div>
+                <span class="text-[15px]">招商银行</span>
+            </div>
+            <div onclick="selectBank('中国农业银行')" class="flex items-center px-5 py-4 border-b border-gray-50 active:bg-gray-50 cursor-pointer">
+                <div class="w-8 h-8 rounded-full bg-[#009174] flex items-center justify-center text-white mr-3"><i class="fas fa-leaf text-xs"></i></div>
+                <span class="text-[15px]">中国农业银行</span>
+            </div>
+            <div onclick="selectBank('中国银行')" class="flex items-center px-5 py-4 border-b border-gray-50 active:bg-gray-50 cursor-pointer">
+                <div class="w-8 h-8 rounded-full bg-[#B71C1C] flex items-center justify-center text-white mr-3"><i class="fas fa-money-bill-wave text-xs"></i></div>
+                <span class="text-[15px]">中国银行</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= 5. 底部操作菜单 (Action Sheet) ================= -->
+    <div id="actionOverlay" class="action-sheet-overlay" onclick="closeCardOptions()"></div>
+    <div id="actionSheet" class="action-sheet h-auto">
+        <div class="bg-white mb-2 rounded-t-2xl overflow-hidden">
+            <div class="py-3 text-center text-xs text-gray-400 border-b border-gray-100">管理卡片</div>
+            <div class="py-4 text-center text-[16px] text-blue-600 active:bg-gray-50 border-b border-gray-100 cursor-pointer" onclick="setAsDefault()">设为默认收款卡</div>
+            <div class="py-4 text-center text-[16px] text-red-500 active:bg-gray-50 cursor-pointer" onclick="unbindCard()">解除绑定</div>
+        </div>
+        <div class="bg-white py-4 text-center text-[16px] font-bold active:bg-gray-50 cursor-pointer" onclick="closeCardOptions()">取消</div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-black/80 text-white px-5 py-2.5 rounded-xl text-sm z-[100] hidden shadow-lg text-center font-medium backdrop-blur-sm"></div>
+
+    <script>
+        // 全局变量记录当前操作的卡片ID
+        let currentCardId = '';
+
+        // === 1. 添加卡片页面 ===
+        function openAddCard() {
+            document.getElementById('addCardPage').classList.add('active');
+        }
+        function closeAddCard() {
+            document.getElementById('addCardPage').classList.remove('active');
+        }
+
+        // === 2. 银行选择逻辑 ===
+        function openBankSelect() {
+            document.getElementById('bankSelectOverlay').classList.add('active');
+            document.getElementById('bankSelectSheet').classList.add('active');
+        }
+        function closeBankSelect() {
+            document.getElementById('bankSelectOverlay').classList.remove('active');
+            document.getElementById('bankSelectSheet').classList.remove('active');
+        }
+        function selectBank(name) {
+            document.getElementById('bankNameInput').value = name;
+            closeBankSelect();
+            checkSubmit(); // 检查是否可提交
+        }
+
+        // 格式化卡号 (每4位加空格) + 模拟自动填充
+        function formatCardNumber(input) {
+            let value = input.value.replace(/\D/g, '');
+            input.value = value.replace(/(\d{4})(?=\d)/g, '$1 ');
+            
+            // 简单模拟: 只有当用户没有手动选银行时，才自动识别
+            const bankInput = document.getElementById('bankNameInput');
+            if(value.length >= 6 && !bankInput.value) {
+                // 模拟根据卡号前几位识别
+                if(value.startsWith('62')) bankInput.value = "中国建设银行";
+                if(value.startsWith('4')) bankInput.value = "招商银行";
+            }
+            checkSubmit();
+        }
+
+        function checkSubmit() {
+            const val = document.getElementById('cardInput').value.replace(/\s/g, '');
+            const bank = document.getElementById('bankNameInput').value;
+            const nextBtn = document.getElementById('nextBtn');
+            
+            if(val.length >= 16 && bank) {
+                nextBtn.classList.remove('opacity-50');
+            } else {
+                nextBtn.classList.add('opacity-50');
+            }
+        }
+
+        function submitCard() {
+            const val = document.getElementById('cardInput').value;
+            if(val.length < 16) return;
+            showToast('正在验证卡片信息...');
+            setTimeout(() => {
+                showToast('添加成功');
+                closeAddCard();
+                // 实际项目中应刷新列表
+            }, 1500);
+        }
+
+        // === 3. 卡片操作菜单 ===
+        const actionOverlay = document.getElementById('actionOverlay');
+        const actionSheet = document.getElementById('actionSheet');
+        
+        function openCardOptions(id) {
+            currentCardId = id;
+            actionOverlay.classList.add('active');
+            actionSheet.classList.add('active');
+        }
+        function closeCardOptions() {
+            actionOverlay.classList.remove('active');
+            actionSheet.classList.remove('active');
+        }
+        
+        // [核心逻辑] 设为默认
+        function setAsDefault() {
+            closeCardOptions();
+            
+            // 1. 隐藏所有默认标记
+            document.querySelectorAll('.default-badge').forEach(el => el.classList.add('hidden'));
+            
+            // 2. 显示当前选中卡片的标记
+            const badge = document.getElementById('badge-' + currentCardId);
+            if(badge) {
+                badge.classList.remove('hidden');
+                showToast('已设为默认收款卡');
+            }
+        }
+
+        function unbindCard() {
+            closeCardOptions();
+            if(confirm("确定要解绑这张银行卡吗？")) {
+                showToast('解绑成功');
+                // 实际项目中应移除 DOM
+            }
+        }
+
+        // === 4. 通用 Toast ===
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.classList.remove('hidden');
+            setTimeout(() => t.classList.add('hidden'), 1500);
+        }
+    </script>
+</body>
+</html>

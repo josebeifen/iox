@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>通讯录</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        tg: {
+                            bg: '#F2F2F7',       // TG/iOS 默认背景灰
+                            card: '#FFFFFF',     // 卡片白
+                            blue: '#007AFF',     // iOS/TG 蓝
+                            red: '#FF3B30',      // 警示红
+                            text: '#000000',     // 主文
+                            sub: '#8E8E93',      // 辅文
+                            separator: '#C6C6C8', // 分割线
+                        },
+                        brand: {
+                            red: '#c52e37',      // 品牌红
+                            gold: '#D4B06A',     // 品牌金
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'Helvetica', 'Arial', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F2F2F7;
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            padding-bottom: calc(60px + env(safe-area-inset-bottom));
+            width: 100vw;
+            overflow-x: hidden;
+            color: #000;
+        }
+
+        /* 隐藏滚动条 */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        
+        /* 安全区 */
+        .safe-top { padding-top: max(10px, env(safe-area-inset-top)); }
+
+        /* 列表点击态 (仿原生) */
+        .list-cell:active { background-color: #E5E5EA !important; }
+        
+        /* 图标容器 */
+        .icon-box {
+            width: 36px; height: 36px; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            color: white; font-size: 18px;
+        }
+        
+        /* 分割线处理 */
+        .list-group .list-cell:not(:last-child)::after {
+            content: ''; position: absolute; bottom: 0; right: 0;
+            width: calc(100% - 60px); /* 留出图标左侧间距 */
+            height: 1px; background-color: #C6C6C8; transform: scaleY(0.5);
+        }
+
+        /* 吸顶索引 */
+        .sticky-header {
+            position: sticky; top: 0; z-index: 10;
+            background-color: #F2F2F7; /* 与背景同色 */
+            color: #8E8E93;
+            padding: 6px 16px; 
+            font-size: 13px; font-weight: 600;
+        }
+
+        /* 底部导航模糊 */
+        .blur-nav {
+            background: rgba(249, 249, 249, 0.94);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-top: 0.5px solid rgba(0,0,0,0.3);
+        }
+    </style>
+</head>
+<body class="relative min-h-screen flex flex-col">
+
+    <!-- 顶部导航栏 -->
+    <div class="bg-[#F2F2F7] safe-top px-4 pb-2 z-20 shrink-0">
+        <div class="flex justify-between items-center h-11 mb-2">
+            <h1 class="text-[34px] font-bold text-black tracking-tight">通讯录</h1>
+            <div class="w-9 h-9 bg-white rounded-full flex items-center justify-center shadow-sm text-tg-blue cursor-pointer active:scale-95 transition-transform" onclick="showToast('添加好友')">
+                <i class="fas fa-user-plus text-lg"></i>
+            </div>
+        </div>
+        
+        <!-- 搜索框 -->
+        <div class="relative">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <i class="fas fa-search text-gray-400 text-sm"></i>
+            </div>
+            <input type="text" class="w-full bg-[#E3E3E8] text-black placeholder-gray-500 text-[17px] rounded-xl py-2 pl-9 pr-4 outline-none focus:bg-white transition-colors" placeholder="搜索">
+        </div>
+    </div>
+
+    <!-- 主内容 (滚动区域) -->
+    <main class="flex-1 overflow-y-auto no-scrollbar relative" id="contactList">
+
+        <!-- 1. 功能入口 (Grouped List) -->
+        <div class="mt-4 bg-white border-t border-b border-[#C6C6C8] list-group shadow-sm">
+            
+            <div onclick="showToast('新的朋友')" class="list-cell flex items-center p-3 pl-4 relative cursor-pointer transition-colors bg-white">
+                <div class="icon-box bg-orange-500 mr-3"><i class="fas fa-user-friends"></i></div>
+                <div class="flex-1 flex justify-between items-center pr-4">
+                    <span class="text-[17px] text-black">新的朋友</span>
+                    <div class="bg-red-500 text-white text-[12px] font-bold px-1.5 min-w-[20px] h-5 rounded-full flex items-center justify-center">2</div>
+                </div>
+            </div>
+
+            <div onclick="showToast('群聊')" class="list-cell flex items-center p-3 pl-4 relative cursor-pointer transition-colors bg-white">
+                <div class="icon-box bg-green-500 mr-3"><i class="fas fa-users"></i></div>
+                <div class="flex-1 text-[17px] text-black">群聊</div>
+                <i class="fas fa-chevron-right text-gray-300 text-xs mr-4"></i>
+            </div>
+
+            <div onclick="showToast('标签')" class="list-cell flex items-center p-3 pl-4 relative cursor-pointer transition-colors bg-white">
+                <div class="icon-box bg-blue-500 mr-3"><i class="fas fa-tags"></i></div>
+                <div class="flex-1 text-[17px] text-black">标签</div>
+                <i class="fas fa-chevron-right text-gray-300 text-xs mr-4"></i>
+            </div>
+
+        </div>
+
+        <!-- 2. 联系人列表 -->
+        
+        <!-- A -->
+        <div id="group-A">
+            <div class="sticky-header">A</div>
+            <div class="bg-white border-t border-b border-[#C6C6C8] list-group">
+                <div class="list-cell flex items-center p-3 pl-4 relative cursor-pointer transition-colors bg-white" onclick="openChat('阿强')">
+                    <img src="https://i.pravatar.cc/150?img=12" class="w-9 h-9 rounded-full bg-gray-200 object-cover mr-3">
+                    <div class="flex-1 text-[17px] text-black font-medium">阿强</div>
+                </div>
+                <div class="list-cell flex items-center p-3 pl-4 relative cursor-pointer transition-colors bg-white" onclick="openChat('安安')">
+                    <img src="https://i.pravatar.cc/150?img=23" class="w-9 h-9 rounded-full bg-gray-200 object-cover mr-3">
+                    <div class="flex-1 text-[17px] text-black font-medium">安安</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- L -->
+        <div id="group-L">
+            <div class="sticky-header">L</div>
+            <div class="bg-white border-t border-b border-[#C6C6C8] list-group">
+                <div class="list-cell flex items-center p-3 pl-4 relative cursor-pointer transition-colors bg-white" onclick="openChat('李财务')">
+                    <img src="https://i.pravatar.cc/150?img=52" class="w-9 h-9 rounded-full bg-gray-200 object-cover mr-3">
+                    <div class="flex-1 text-[17px] text-black font-medium">李财务</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- W (上级特殊样式) -->
+        <div id="group-W">
+            <div class="sticky-header">W</div>
+            <div class="bg-white border-t border-b border-[#C6C6C8] list-group">
+                <div class="list-cell flex items-center p-3 pl-4 relative cursor-pointer transition-colors bg-yellow-50/50" onclick="openChat('王金主')">
+                    <div class="relative mr-3">
+                        <img src="https://i.pravatar.cc/150?img=11" class="w-9 h-9 rounded-full bg-gray-200 object-cover border border-brand-gold">
+                    </div>
+                    <div class="flex-1 flex items-center gap-2">
+                        <span class="text-[17px] text-black font-semibold">王金主</span>
+                        <span class="text-[10px] text-brand-gold bg-brand-gold/10 px-1.5 py-0.5 rounded border border-brand-gold/20 font-medium">上级</span>
+                    </div>
+                </div>
+                <div class="list-cell flex items-center p-3 pl-4 relative cursor-pointer transition-colors bg-white" onclick="openChat('王小二')">
+                    <img src="https://i.pravatar.cc/150?img=59" class="w-9 h-9 rounded-full bg-gray-200 object-cover mr-3">
+                    <div class="flex-1 text-[17px] text-black font-medium">王小二</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 底部统计 -->
+        <div class="py-8 text-center text-[13px] text-gray-400 mb-10">
+            共 128 位联系人
+        </div>
+
+    </main>
+
+    <!-- 3. 右侧索引条 -->
+    <div class="fixed top-1/2 right-1 -translate-y-1/2 z-30 flex flex-col items-center gap-1 text-[11px] text-tg-blue font-semibold w-5">
+        <a href="#contactList" class="h-4 flex items-center">↑</a>
+        <a href="#group-A" class="h-4 flex items-center">A</a>
+        <a href="#group-L" class="h-4 flex items-center">L</a>
+        <a href="#group-W" class="h-4 flex items-center">W</a>
+        <a href="#group-Z" class="h-4 flex items-center">Z</a>
+        <a href="#" class="h-4 flex items-center">#</a>
+    </div>
+
+    <!-- 底部固定导航 (Telegram 风格 - Blur) -->
+    <nav class="fixed bottom-0 left-0 w-full blur-nav z-40 pb-[env(safe-area-inset-bottom)]">
+        <div class="grid grid-cols-4 h-[50px]">
+            <!-- 对话 -->
+            <div class="flex flex-col items-center justify-center cursor-pointer group" onclick="switchTab(0)">
+                <i class="fas fa-comment text-[20px] text-gray-400 mb-[2px]"></i>
+                <span class="text-[10px] text-gray-500 font-medium">对话</span>
+            </div>
+            <!-- 通讯录 (激活) -->
+            <div class="flex flex-col items-center justify-center cursor-pointer group" onclick="switchTab(1)">
+                <i class="fas fa-address-book text-[20px] text-brand-red mb-[2px]"></i> <!-- 使用品牌红 -->
+                <span class="text-[10px] text-brand-red font-semibold">通讯录</span>
+            </div>
+            <!-- 团队 -->
+            <div class="flex flex-col items-center justify-center cursor-pointer group" onclick="switchTab(2)">
+                <i class="fas fa-users text-[20px] text-gray-400 mb-[2px]"></i>
+                <span class="text-[10px] text-gray-500 font-medium">团队</span>
+            </div>
+            <!-- 设置 -->
+            <div class="flex flex-col items-center justify-center cursor-pointer group" onclick="switchTab(3)">
+                <i class="fas fa-cog text-[20px] text-gray-400 mb-[2px]"></i>
+                <span class="text-[10px] text-gray-500 font-medium">设置</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-black/80 text-white px-5 py-2.5 rounded-full text-sm z-[100] hidden shadow-lg backdrop-blur-sm"></div>
+
+    <script>
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.classList.remove('hidden');
+            setTimeout(() => t.classList.add('hidden'), 1500);
+        }
+
+        function openChat(name) {
+            showToast('进入聊天: ' + name);
+        }
+
+        function switchTab(index) {
+            if (index !== 1) showToast("切换页面");
+        }
+    </script>
+</body>
+</html>

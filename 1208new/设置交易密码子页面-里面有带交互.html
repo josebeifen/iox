@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>交易密码</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            wine: '#b43340',      // 胭脂红
+                            brown: '#3E2B26',     // 深栗棕
+                            gold: '#D4B06A',      // 香槟金
+                            bg: '#F9FAFB',        // 极淡灰底
+                            textMain: '#1F2937',  // 深灰主文
+                            textSub: '#9CA3AF',   // 浅灰辅文
+                            green: '#07C160',     // 成功绿
+                        }
+                    },
+                    boxShadow: {
+                        'card': '0 4px 20px rgba(0, 0, 0, 0.04)',
+                        'input': '0 2px 8px rgba(0,0,0,0.03)',
+                    },
+                    fontFamily: {
+                        din: ['DIN Alternate', 'Roboto', 'Arial', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F9FAFB;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            padding-bottom: env(safe-area-inset-bottom);
+            width: 100vw;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            color: #1F2937;
+        }
+
+        /* 顶部背景 */
+        .header-bg {
+            position: absolute; top: 0; left: 0; width: 100%; height: 240px;
+            background: linear-gradient(to bottom, #FFFFFF 0%, #F9FAFB 100%);
+            z-index: 0;
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .safe-top { padding-top: max(12px, env(safe-area-inset-top)); }
+        .safe-bottom { padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+
+        /* 密码输入框 (6个方格) */
+        .pwd-box {
+            width: 48px; height: 48px;
+            border: 1px solid #E5E7EB; background: #FFF;
+            border-radius: 12px; display: flex; align-items: center; justify-content: center;
+            font-size: 24px; font-weight: bold; transition: all 0.2s;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+        }
+        .pwd-box.active { border-color: #b43340; box-shadow: 0 0 0 3px rgba(180, 51, 64, 0.1); }
+        .pwd-dot { width: 10px; height: 10px; background: #000; border-radius: 50%; opacity: 0; transform: scale(0.5); transition: all 0.15s; }
+        .pwd-dot.show { opacity: 1; transform: scale(1); }
+
+        /* 键盘按压态 */
+        .key-btn:active { background-color: #e5e7eb; }
+
+        /* 状态切换动画 */
+        .fade-enter { opacity: 0; transform: translateY(10px); }
+        .fade-enter-active { opacity: 1; transform: translateY(0); transition: all 0.3s ease-out; }
+        .fade-exit { opacity: 1; transform: translateY(0); }
+        .fade-exit-active { opacity: 0; transform: translateY(-10px); transition: all 0.3s ease-in; position: absolute; width: 100%; pointer-events: none; }
+    </style>
+</head>
+<body class="relative">
+
+    <!-- 1. 背景层 -->
+    <div class="header-bg"></div>
+
+    <!-- 2. 顶部导航 -->
+    <header class="relative z-10 px-5 safe-top flex items-center justify-between mb-6 shrink-0 h-11">
+        <button onclick="history.back()" class="w-9 h-9 flex items-center justify-center bg-white rounded-full shadow-sm active:bg-gray-50 transition-colors border border-gray-100 text-gray-600">
+            <i class="fas fa-chevron-left text-sm"></i>
+        </button>
+        <div class="text-[17px] font-bold text-brand-textMain tracking-wide">交易密码</div>
+        <div class="w-9"></div> 
+    </header>
+
+    <!-- 3. 主内容区域 -->
+    <main class="relative z-10 flex-1 overflow-y-auto no-scrollbar px-6 pb-8 flex flex-col items-center">
+
+        <!-- ===== 状态 A: 未设置 (初始) ===== -->
+        <div id="state-unset" class="w-full flex flex-col items-center transition-all duration-300">
+            <div class="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mb-6 shadow-inner text-gray-400">
+                <i class="fas fa-shield-alt text-4xl"></i>
+            </div>
+            <h2 class="text-xl font-bold text-brand-textMain mb-2">设置交易密码</h2>
+            <p class="text-sm text-brand-textSub text-center mb-10 px-8">为保障资金安全，在提现、转账等操作时需要验证此密码</p>
+            
+            <button onclick="startSetPwd()" class="w-full bg-brand-wine text-white font-bold py-3.5 rounded-xl shadow-lg active:scale-[0.98] transition-transform text-[16px]">
+                立即设置
+            </button>
+        </div>
+
+        <!-- ===== 状态 B: 已设置 (完成) ===== -->
+        <div id="state-set" class="w-full flex flex-col items-center hidden transition-all duration-300">
+            <div class="w-20 h-20 bg-green-50 rounded-full flex items-center justify-center mb-6 shadow-sm border border-green-100 text-brand-green">
+                <i class="fas fa-check-shield text-4xl"></i>
+            </div>
+            <h2 class="text-xl font-bold text-brand-textMain mb-2">密码已设置</h2>
+            <p class="text-sm text-brand-textSub text-center mb-10">您的账户资金正在受到安全保护</p>
+            
+            <div class="w-full space-y-3">
+                <button onclick="startResetPwd()" class="w-full bg-white border border-gray-200 text-brand-textMain font-medium py-3.5 rounded-xl active:bg-gray-50 transition-colors text-[15px] shadow-sm">
+                    修改交易密码
+                </button>
+                <button onclick="forgotPwd()" class="w-full text-brand-textSub text-sm py-2 active:opacity-60">
+                    忘记密码?
+                </button>
+            </div>
+        </div>
+
+        <!-- ===== 状态 C: 输入流程 (设置/重置) ===== -->
+        <div id="state-input" class="w-full flex flex-col items-center hidden transition-all duration-300 absolute top-0 left-0 px-6 pt-4 h-full bg-[#F9FAFB] z-20">
+            <div class="text-center mb-8">
+                <h2 class="text-xl font-bold text-brand-textMain mb-2" id="inputTitle">输入6位密码</h2>
+                <p class="text-sm text-brand-textSub" id="inputSub">请设置您的新交易密码</p>
+            </div>
+
+            <!-- 6位密码框 -->
+            <div class="flex gap-2 mb-8 justify-center w-full" id="pwdContainer">
+                <div class="pwd-box"><div class="pwd-dot"></div></div>
+                <div class="pwd-box"><div class="pwd-dot"></div></div>
+                <div class="pwd-box"><div class="pwd-dot"></div></div>
+                <div class="pwd-box"><div class="pwd-dot"></div></div>
+                <div class="pwd-box"><div class="pwd-dot"></div></div>
+                <div class="pwd-box"><div class="pwd-dot"></div></div>
+            </div>
+
+            <p class="text-xs text-brand-textSub mt-auto mb-4">本操作由爱国心平台安全系统保护</p>
+        </div>
+
+    </main>
+
+    <!-- 4. 安全键盘 (底部滑出) -->
+    <div id="keyboard" class="fixed bottom-0 left-0 w-full bg-[#D2D5DB] z-50 transform translate-y-full transition-transform duration-200 pb-safe-bottom">
+        <div class="grid grid-cols-3 gap-[1px] pt-[1px]">
+            <div class="bg-white py-3.5 text-2xl text-center font-medium active:bg-gray-200 key-btn" onclick="tapKey(1)">1</div>
+            <div class="bg-white py-3.5 text-2xl text-center font-medium active:bg-gray-200 key-btn" onclick="tapKey(2)">2</div>
+            <div class="bg-white py-3.5 text-2xl text-center font-medium active:bg-gray-200 key-btn" onclick="tapKey(3)">3</div>
+            <div class="bg-white py-3.5 text-2xl text-center font-medium active:bg-gray-200 key-btn" onclick="tapKey(4)">4</div>
+            <div class="bg-white py-3.5 text-2xl text-center font-medium active:bg-gray-200 key-btn" onclick="tapKey(5)">5</div>
+            <div class="bg-white py-3.5 text-2xl text-center font-medium active:bg-gray-200 key-btn" onclick="tapKey(6)">6</div>
+            <div class="bg-white py-3.5 text-2xl text-center font-medium active:bg-gray-200 key-btn" onclick="tapKey(7)">7</div>
+            <div class="bg-white py-3.5 text-2xl text-center font-medium active:bg-gray-200 key-btn" onclick="tapKey(8)">8</div>
+            <div class="bg-white py-3.5 text-2xl text-center font-medium active:bg-gray-200 key-btn" onclick="tapKey(9)">9</div>
+            <div class="bg-[#ebedf0] py-3.5"></div>
+            <div class="bg-white py-3.5 text-2xl text-center font-medium active:bg-gray-200 key-btn" onclick="tapKey(0)">0</div>
+            <div class="bg-[#ebedf0] py-3.5 text-center flex items-center justify-center active:bg-white key-btn" onclick="tapDel()"><i class="fas fa-backspace text-xl text-gray-600"></i></div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-black/80 text-white px-5 py-3 rounded-xl text-sm z-[100] hidden shadow-lg text-center">提示信息</div>
+
+    <script>
+        // 模拟状态：false=未设置, true=已设置
+        let isPasswordSet = false; 
+        
+        let currentFlow = ''; // 'set', 'reset-old', 'reset-new', 'reset-confirm'
+        let inputVal = [];
+        let tempPwd = ''; // 暂存第一次输入的新密码
+        
+        // 页面初始化
+        function initPage() {
+            if (isPasswordSet) {
+                document.getElementById('state-unset').classList.add('hidden');
+                document.getElementById('state-set').classList.remove('hidden');
+            } else {
+                document.getElementById('state-unset').classList.remove('hidden');
+                document.getElementById('state-set').classList.add('hidden');
+            }
+        }
+        window.onload = initPage;
+
+        // 1. 开始设置流程
+        function startSetPwd() {
+            currentFlow = 'set';
+            showInputView('设置交易密码', '请输入6位数字密码');
+        }
+
+        // 2. 开始重置流程
+        function startResetPwd() {
+            currentFlow = 'reset-old';
+            showInputView('验证身份', '请输入旧交易密码');
+        }
+
+        function forgotPwd() {
+            showToast('请联系客服找回密码');
+        }
+
+        // 显示输入界面 & 键盘
+        function showInputView(title, sub) {
+            document.getElementById('state-unset').classList.add('hidden');
+            document.getElementById('state-set').classList.add('hidden');
+            
+            const view = document.getElementById('state-input');
+            view.classList.remove('hidden');
+            // 简单动画
+            view.classList.remove('opacity-0', 'translate-y-4');
+            
+            document.getElementById('inputTitle').innerText = title;
+            document.getElementById('inputSub').innerText = sub;
+            
+            inputVal = [];
+            updateDots();
+            document.getElementById('keyboard').classList.remove('translate-y-full');
+        }
+
+        function hideInputView() {
+            document.getElementById('keyboard').classList.add('translate-y-full');
+            document.getElementById('state-input').classList.add('hidden');
+            initPage();
+        }
+
+        // 键盘输入逻辑
+        function tapKey(num) {
+            if (inputVal.length < 6) {
+                inputVal.push(num);
+                updateDots();
+                
+                if (inputVal.length === 6) {
+                    setTimeout(handleInputComplete, 200);
+                }
+            }
+        }
+
+        function tapDel() {
+            if (inputVal.length > 0) {
+                inputVal.pop();
+                updateDots();
+            }
+        }
+
+        function updateDots() {
+            const boxes = document.querySelectorAll('.pwd-box');
+            const dots = document.querySelectorAll('.pwd-dot');
+            
+            boxes.forEach((box, i) => {
+                if (i === inputVal.length) box.classList.add('active'); // 当前输入框高亮
+                else box.classList.remove('active');
+            });
+
+            dots.forEach((dot, i) => {
+                if (i < inputVal.length) dot.classList.add('show');
+                else dot.classList.remove('show');
+            });
+        }
+
+        // 核心流程控制
+        function handleInputComplete() {
+            const pwdStr = inputVal.join('');
+            
+            if (currentFlow === 'set') {
+                // 第一次设置 -> 转入确认
+                tempPwd = pwdStr;
+                currentFlow = 'set-confirm';
+                switchStep('再次确认', '请再次输入以确认');
+                
+            } else if (currentFlow === 'set-confirm') {
+                // 确认设置
+                if (pwdStr === tempPwd) {
+                    finishSuccess('密码设置成功');
+                    isPasswordSet = true;
+                } else {
+                    showToast('两次密码不一致，请重新输入');
+                    inputVal = []; updateDots();
+                    currentFlow = 'set'; // 重头开始
+                    switchStep('设置交易密码', '请输入6位数字密码');
+                }
+
+            } else if (currentFlow === 'reset-old') {
+                // 验证旧密码 (模拟正确密码为 123456)
+                if (pwdStr === '123456') { 
+                    currentFlow = 'reset-new';
+                    switchStep('设置新密码', '请输入新的6位数字密码');
+                } else {
+                    showToast('旧密码错误');
+                    inputVal = []; updateDots();
+                }
+
+            } else if (currentFlow === 'reset-new') {
+                tempPwd = pwdStr;
+                currentFlow = 'reset-confirm';
+                switchStep('确认新密码', '请再次输入新密码');
+
+            } else if (currentFlow === 'reset-confirm') {
+                if (pwdStr === tempPwd) {
+                    finishSuccess('密码重置成功');
+                } else {
+                    showToast('两次密码不一致');
+                    inputVal = []; updateDots();
+                    currentFlow = 'reset-new';
+                    switchStep('设置新密码', '请输入新的6位数字密码');
+                }
+            }
+        }
+
+        function switchStep(title, sub) {
+            inputVal = [];
+            updateDots();
+            // 简单的文字切换动画
+            const tEl = document.getElementById('inputTitle');
+            const sEl = document.getElementById('inputSub');
+            
+            tEl.style.opacity = 0; sEl.style.opacity = 0;
+            setTimeout(() => {
+                tEl.innerText = title; sEl.innerText = sub;
+                tEl.style.opacity = 1; sEl.style.opacity = 1;
+            }, 200);
+        }
+
+        function finishSuccess(msg) {
+            showToast(msg);
+            document.getElementById('keyboard').classList.add('translate-y-full');
+            setTimeout(() => {
+                hideInputView();
+            }, 1500);
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.classList.remove('hidden');
+            setTimeout(() => t.classList.add('hidden'), 2000);
+        }
+    </script>
+</body>
+</html>

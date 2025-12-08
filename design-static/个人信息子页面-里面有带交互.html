@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>个人信息</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            red: '#c52e37',       // 品牌红
+                            wine: '#b42534',      // 胭脂红
+                            brown: '#3E2B26',     // 深栗棕
+                            gold: '#D4B06A',      // 香槟金
+                            bg: '#F5F7FA',        // 冷灰底
+                            textMain: '#1A1A1A',  // 深灰主文
+                            textSub: '#999999',   // 浅灰文字
+                        }
+                    },
+                    boxShadow: {
+                        'card': '0 4px 16px rgba(0, 0, 0, 0.04)',
+                        'float': '0 8px 24px -6px rgba(180, 51, 64, 0.2)',
+                        'nav': '0 -4px 20px rgba(0,0,0,0.02)'
+                    },
+                    fontFamily: {
+                        din: ['DIN Alternate', 'Roboto', 'Arial', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F5F7FA;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            padding-bottom: calc(70px + env(safe-area-inset-bottom));
+            width: 100vw;
+            overflow-x: hidden;
+            color: #333;
+        }
+
+        /* 顶部背景流光 */
+        .header-bg {
+            position: absolute; top: 0; left: 0; width: 100%; height: 260px;
+            background: linear-gradient(to bottom, #FFFFFF 30%, #F5F7FA 100%);
+            border-bottom-left-radius: 40px;
+            border-bottom-right-radius: 40px;
+            z-index: 0;
+            overflow: hidden;
+        }
+        .header-orb {
+            position: absolute; border-radius: 50%;
+            background: rgba(212, 176, 106, 0.04);
+            border: 1px solid rgba(212, 176, 106, 0.06);
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .safe-top { padding-top: max(16px, env(safe-area-inset-top)); }
+
+        /* 输入框聚焦态 */
+        .form-input:focus-within {
+            border-color: #c52e37;
+            background-color: #fff;
+            box-shadow: 0 0 0 3px rgba(197, 46, 55, 0.05);
+        }
+        
+        /* 性别单选美化 */
+        .gender-radio:checked + div {
+            background-color: #c52e37;
+            color: white;
+            border-color: #c52e37;
+            box-shadow: 0 4px 10px rgba(197, 46, 55, 0.3);
+        }
+    </style>
+</head>
+<body class="min-h-screen relative">
+
+    <!-- 1. 背景层 -->
+    <div class="header-bg">
+        <div class="header-orb w-80 h-80 -top-24 -right-24 opacity-60"></div>
+        <div class="header-orb w-48 h-48 top-24 -left-12 opacity-40"></div>
+    </div>
+
+    <!-- 2. 顶部导航 -->
+    <header class="relative z-10 px-5 safe-top flex justify-between items-center mb-4">
+        <button onclick="history.back()" class="w-9 h-9 flex items-center justify-center bg-white/80 backdrop-blur-md rounded-full shadow-sm active:bg-gray-100 transition-colors border border-gray-100">
+            <i class="fas fa-chevron-left text-gray-700 text-sm"></i>
+        </button>
+        <div class="text-lg font-bold text-brand-textMain tracking-wide">个人信息</div>
+        <div class="w-9"></div> 
+    </header>
+
+    <!-- 3. 主内容区域 -->
+    <main class="relative z-10 px-4 space-y-4 pb-8">
+
+        <!-- 头像上传卡片 -->
+        <div class="bg-white rounded-3xl p-6 shadow-card flex flex-col items-center justify-center relative overflow-hidden">
+            <div class="relative w-24 h-24 group cursor-pointer" onclick="document.getElementById('avatarInput').click()">
+                <!-- 头像预览 -->
+                <img id="avatarPreview" src="https://i.pravatar.cc/150?img=68" class="w-full h-full rounded-full object-cover border-4 border-white shadow-lg">
+                <!-- 遮罩层 -->
+                <div class="absolute inset-0 bg-black/40 rounded-full flex flex-col items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                    <i class="fas fa-camera text-xl mb-1"></i>
+                    <span class="text-[10px]">更换</span>
+                </div>
+                <!-- 相机图标 (常驻) -->
+                <div class="absolute bottom-0 right-0 bg-brand-red text-white w-8 h-8 rounded-full flex items-center justify-center border-2 border-white shadow-sm">
+                    <i class="fas fa-camera text-xs"></i>
+                </div>
+            </div>
+            <input type="file" id="avatarInput" class="hidden" accept="image/*" onchange="previewAvatar(this)">
+            <p class="text-xs text-gray-400 mt-3">点击头像更换</p>
+        </div>
+
+        <!-- 基本信息表单 -->
+        <div class="bg-white rounded-3xl p-2 shadow-card overflow-hidden">
+            <div class="px-5 py-3 border-b border-gray-50 flex items-center gap-2">
+                <div class="w-1 h-4 bg-brand-red rounded-full"></div>
+                <span class="text-base font-bold text-brand-textMain">基本信息</span>
+            </div>
+
+            <div class="p-4 space-y-4">
+                <!-- 账号 (只读) -->
+                <div class="flex flex-col gap-1.5">
+                    <label class="text-xs text-gray-500 font-medium ml-1">账号 (不可修改)</label>
+                    <div class="bg-gray-50 rounded-xl px-4 py-3 text-gray-400 text-sm flex items-center gap-2 border border-transparent">
+                        <i class="fas fa-user-lock text-gray-400"></i>
+                        <span>138 **** 8888</span>
+                    </div>
+                </div>
+
+                <!-- 昵称 -->
+                <div class="flex flex-col gap-1.5">
+                    <label class="text-xs text-gray-500 font-medium ml-1">昵称</label>
+                    <div class="form-input bg-gray-50 rounded-xl px-4 py-3 flex items-center gap-2 border border-transparent transition-all">
+                        <i class="fas fa-smile text-brand-gold"></i>
+                        <input type="text" value="王金主" class="flex-1 bg-transparent outline-none text-sm text-brand-textMain placeholder-gray-400" placeholder="请输入昵称">
+                    </div>
+                </div>
+
+                <!-- 邮箱 -->
+                <div class="flex flex-col gap-1.5">
+                    <label class="text-xs text-gray-500 font-medium ml-1">邮箱</label>
+                    <div class="form-input bg-gray-50 rounded-xl px-4 py-3 flex items-center gap-2 border border-transparent transition-all">
+                        <i class="fas fa-envelope text-brand-gold"></i>
+                        <input type="email" class="flex-1 bg-transparent outline-none text-sm text-brand-textMain placeholder-gray-400" placeholder="绑定邮箱 (选填)">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 性别选择 -->
+        <div class="bg-white rounded-3xl p-5 shadow-card">
+            <div class="flex items-center gap-2 mb-4">
+                <div class="w-1 h-4 bg-brand-red rounded-full"></div>
+                <span class="text-base font-bold text-brand-textMain">性别</span>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <label class="cursor-pointer">
+                    <input type="radio" name="gender" class="hidden gender-radio" checked>
+                    <div class="bg-gray-50 border border-gray-100 rounded-xl py-3 flex items-center justify-center gap-2 text-gray-500 transition-all">
+                        <i class="fas fa-mars text-lg"></i>
+                        <span class="text-sm font-bold">男</span>
+                    </div>
+                </label>
+                <label class="cursor-pointer">
+                    <input type="radio" name="gender" class="hidden gender-radio">
+                    <div class="bg-gray-50 border border-gray-100 rounded-xl py-3 flex items-center justify-center gap-2 text-gray-500 transition-all">
+                        <i class="fas fa-venus text-lg"></i>
+                        <span class="text-sm font-bold">女</span>
+                    </div>
+                </label>
+            </div>
+        </div>
+
+        <!-- 个性签名 -->
+        <div class="bg-white rounded-3xl p-5 shadow-card">
+            <div class="flex items-center gap-2 mb-3">
+                <div class="w-1 h-4 bg-brand-red rounded-full"></div>
+                <span class="text-base font-bold text-brand-textMain">个性签名</span>
+            </div>
+            <div class="relative form-input bg-gray-50 rounded-xl p-3 border border-transparent transition-all">
+                <textarea rows="3" class="w-full bg-transparent outline-none text-sm text-brand-textMain placeholder-gray-400 resize-none" placeholder="写下您的个性签名..." maxlength="100" oninput="updateCharCount(this)"></textarea>
+                <div class="text-right text-[10px] text-gray-400 mt-1"><span id="charCount">0</span>/100</div>
+            </div>
+        </div>
+
+        <!-- 底部操作区 -->
+        <div class="pt-4 pb-8 space-y-4">
+            <button onclick="saveProfile()" class="w-full bg-gradient-to-r from-brand-red to-[#E6453A] text-white font-bold py-3.5 rounded-xl shadow-float active:scale-[0.98] transition-transform text-base flex items-center justify-center gap-2">
+                <i class="fas fa-save"></i> 保存修改
+            </button>
+            
+            <button onclick="logoutConfirm()" class="w-full bg-white text-brand-textSub border border-gray-200 font-medium py-3.5 rounded-xl active:bg-gray-50 transition-colors text-sm flex items-center justify-center gap-2">
+                <i class="fas fa-sign-out-alt"></i> 注销登录
+            </button>
+        </div>
+
+    </main>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-black/80 text-white px-5 py-2.5 rounded-xl text-sm z-[100] hidden shadow-lg text-center font-medium backdrop-blur-sm pointer-events-none"></div>
+
+    <script>
+        // 头像预览逻辑
+        function previewAvatar(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('avatarPreview').src = e.target.result;
+                    showToast('头像已选择');
+                }
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        // 字数统计
+        function updateCharCount(textarea) {
+            document.getElementById('charCount').innerText = textarea.value.length;
+        }
+
+        // 保存模拟
+        function saveProfile() {
+            const btn = event.currentTarget;
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 保存中...';
+            btn.disabled = true;
+            btn.classList.add('opacity-80');
+
+            setTimeout(() => {
+                showToast('保存成功');
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                btn.classList.remove('opacity-80');
+            }, 1500);
+        }
+
+        // 注销确认
+        function logoutConfirm() {
+            if(confirm("确定要退出并注销当前账号吗？")) {
+                showToast("已注销");
+                // window.location.href = 'login.html';
+            }
+        }
+
+        // 通用 Toast
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.classList.remove('hidden');
+            t.style.opacity = 0;
+            requestAnimationFrame(() => {
+                t.style.transition = 'opacity 0.2s';
+                t.style.opacity = 1;
+            });
+            setTimeout(() => {
+                t.style.opacity = 0;
+                setTimeout(() => t.classList.add('hidden'), 200);
+            }, 1500);
+        }
+    </script>
+</body>
+</html>

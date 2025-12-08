@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0, maximum-scale=1.0,
+                   user-scalable=no, viewport-fit=cover">
+    <title>注册 - 爱国心</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            wine: '#b43340',      // 核心主色：胭脂红
+                            bg: '#F5F7FA',        // 冷灰底
+                            textMain: '#1A1A1A',  // 深灰主文
+                            textSub: '#999999',   // 浅灰文字
+                            input: '#FFFFFF',     // 输入框背景
+                        }
+                    },
+                    boxShadow: {
+                        'float': '0 12px 30px -8px rgba(180, 51, 64, 0.25)', // 胭脂红柔和投影
+                        'input': '0 1px 2px rgba(0,0,0,0.03)'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #F5F7FA;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+                         Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            height: 100dvh;      /* 兼容 iOS/Safari 真正视口高度 */
+            width: 100vw;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* 背景图：注册页专用 beijing-zhuce-bai.jpg */
+        .bg-wrapper {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100dvh;
+            background: url('beijing-zhuce-bai.jpg') center top / cover no-repeat;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        /* 装饰圆环（保留一点国风氛围） */
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(180, 51, 64, 0.02);
+            border: 1px solid rgba(180, 51, 64, 0.04);
+        }
+
+        /* 输入框交互统一登录风格 */
+        .input-group {
+            transition: all 0.3s ease;
+            border: 1px solid #E5E7EB;
+        }
+        .input-group:focus-within {
+            border-color: #b43340;
+            background-color: #fff;
+            box-shadow: 0 0 0 3px rgba(180, 51, 64, 0.05);
+        }
+        .input-group:focus-within i {
+            color: #b43340;
+        }
+
+        /* 复选框美化 */
+        /* 勾选框外框（未选中）变成黑色 */
+        .checkbox-wrapper div {
+            border-color: #000000 !important;
+        }
+
+        /* 选中后背景变成黑色 */
+        .checkbox-wrapper input:checked + div {
+            background-color: #000000 !important;
+            border-color: #000000 !important;
+        }
+
+        /* 勾选对号白色 ✔ */
+        .checkbox-wrapper input:checked + div::after {
+            content: '';
+            position: absolute;
+            left: 4px; 
+            top: 1px; 
+            width: 4px; 
+            height: 8px;
+            border: solid #ffffff;
+            border-width: 0 2px 2px 0;
+            transform: rotate(45deg);
+        }
+
+        /* 隐藏滚动条但允许滚动 */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+
+        /* 适配刘海屏和普通屏 */
+        .safe-padding {
+            padding-top: max(12px, env(safe-area-inset-top));
+            padding-bottom: max(20px, env(safe-area-inset-bottom));
+        }
+
+        /* 底部弹窗 */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.4);
+            z-index: 50;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+            backdrop-filter: blur(2px);
+        }
+        .modal-overlay.active { display: block; opacity: 1; }
+
+        .modal-sheet {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: white;
+            border-top-left-radius: 24px;
+            border-top-right-radius: 24px;
+            z-index: 60;
+            transform: translateY(100%);
+            transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+            max-height: 85vh;
+            display: flex;
+            flex-direction: column;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        .modal-sheet.active { transform: translateY(0); }
+
+    /* 爱国心 标题 3D 效果 */
+        .agx-title-3d {
+            font-family: "Alimama ShuHeiTi", "阿里妈妈数黑体", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            font-size: 2.4rem;              /* 约等于 text-4xl，可按需要微调 */
+            letter-spacing: 0.18em;         /* 拉开字间距，有“国牌”感觉 */
+            color: #b43340;                 /* 底色偏米白，像漆在金属上 */
+            text-align: center;
+
+            /* 立体文字 + 压纹阴影 */
+            text-shadow:
+                0 1px 0 #E3C18A,
+                0 2px 0 #f7ce8b,
+                0 2px 1px rgba(0,0,0,0.35),
+                0 0 18px rgba(241, 215, 162, 0.75); /* 微微发光的金色 */
+
+            /* 轻微透视感 */
+            transform: translateY(2px);
+        }
+
+        /* 小屏适配 */
+        @media (max-width: 360px) {
+            .agx-title-3d {
+                font-size: 2rem;
+                letter-spacing: 0.14em;
+            }
+        }
+
+
+    </style>
+</head>
+<body>
+
+    <!-- 注册页背景图 -->
+    <div class="bg-wrapper">
+        <div class="orb w-96 h-96 -top-32 -right-32"></div>
+        <div class="orb w-64 h-64 top-40 -left-20"></div>
+    </div>
+
+    <!-- 顶部返回按钮 -->
+    <header class="relative z-20 px-5 safe-padding pb-0 flex items-center shrink-0">
+        <button onclick="history.back()"
+                class="w-9 h-9 flex items-center justify-center bg-white/85
+                       rounded-full shadow-sm active:bg-gray-100 transition-colors
+                       text-brand-textMain border border-white/70">
+            <i class="fas fa-arrow-left text-sm"></i>
+        </button>
+    </header>
+
+    <!-- 主内容：LOGO + 标题 + 卡片，都放在同一个 main 里 -->
+    <main class="relative z-10 px-6 flex-1 overflow-y-auto no-scrollbar safe-padding pt-2">
+
+        <!-- 顶部 LOGO + 标题 -->
+        <div class="text-center mb-6 shrink-0 relative z-20">
+            <div class="w-24 h-24 bg-white/10 rounded-2xl mx-auto flex items-center justify-center 
+                        shadow-float mb-4">
+                <img src="xin.png" alt="logo" class="w-24 h-24 object-contain">
+            </div>
+
+            <!-- <h1 class="agx-title-3d mt-2 mb-1">
+                爱国心
+            </h1> -->
+        </div>
+
+        <!-- 半透明注册卡片 -->
+        <div class="max-w-sm mx-auto w-full
+                    bg-white/82 backdrop-blur-md rounded-3xl
+                    shadow-float border border-white/60
+                    px-5 py-6 mt-2 mb-8">
+
+            <!-- 下面这块保持你原来的表单内容不变 -->
+            <div class="mb-4">
+                <h1 class="text-lg font-bold text-brand-textMain mb-1.5 flex items-center gap-2">
+                    <span class="w-1 h-4 bg-brand-wine rounded-full"></span>
+                    <span>创建账号</span>
+                </h1>
+                <p class="text-xs text-white-textSub">请填写您的真实信息以完成注册</p>
+            </div>
+
+            <form class="space-y-3.5" onsubmit="return false;">
+
+                <div class="input-group bg-brand-input rounded-xl flex items-center px-4 py-3 shadow-input">
+                    <div class="w-7 flex justify-center text-gray-400 mr-2 transition-colors">
+                        <i class="fas fa-mobile-alt text-lg"></i>
+                    </div>
+                    <input type="tel" maxlength="11"
+                           class="flex-1 bg-transparent outline-none text-[15px]
+                                  text-brand-textMain placeholder-gray-400"
+                           placeholder="请输入手机号码">
+                </div>
+
+                <div class="input-group bg-brand-input rounded-xl flex items-center px-4 py-3 shadow-input">
+                    <div class="w-7 flex justify-center text-gray-400 mr-2 transition-colors">
+                        <i class="fas fa-user text-sm"></i>
+                    </div>
+                    <input type="text"
+                           class="flex-1 bg-transparent outline-none text-[15px]
+                                  text-brand-textMain placeholder-gray-400"
+                           placeholder="真实姓名">
+                </div>
+
+                <div class="input-group bg-brand-input rounded-xl flex items-center px-4 py-3 shadow-input">
+                    <div class="w-7 flex justify-center text-gray-400 mr-2 transition-colors">
+                        <i class="fas fa-id-card text-sm"></i>
+                    </div>
+                    <input type="text" maxlength="18"
+                           class="flex-1 bg-transparent outline-none text-[15px]
+                                  text-brand-textMain placeholder-gray-400"
+                           placeholder="身份证号">
+                </div>
+
+                <div class="input-group bg-brand-input rounded-xl flex items-center px-4 py-3 shadow-input">
+                    <div class="w-7 flex justify-center text-gray-400 mr-2 transition-colors">
+                        <i class="fas fa-lock text-sm"></i>
+                    </div>
+                    <input type="password" id="reg-pwd"
+                           class="flex-1 bg-transparent outline-none text-[15px]
+                                  text-brand-textMain placeholder-gray-400"
+                           placeholder="设置登录密码">
+                    <i class="fas fa-eye-slash text-gray-300 ml-2 cursor-pointer p-1 text-sm"
+                       onclick="togglePwd('reg-pwd', this)"></i>
+                </div>
+
+                <div class="input-group bg-brand-input rounded-xl flex items-center px-4 py-3 shadow-input">
+                    <div class="w-7 flex justify-center text-gray-400 mr-2 transition-colors">
+                        <i class="fas fa-check-circle text-sm"></i>
+                    </div>
+                    <input type="password" id="reg-pwd2"
+                           class="flex-1 bg-transparent outline-none text-[15px]
+                                  text-brand-textMain placeholder-gray-400"
+                           placeholder="确认登录密码">
+                    <i class="fas fa-eye-slash text-gray-300 ml-2 cursor-pointer p-1 text-sm"
+                       onclick="togglePwd('reg-pwd2', this)"></i>
+                </div>
+
+                <div class="input-group bg-brand-input rounded-xl flex items-center px-4 py-3 shadow-input">
+                    <div class="w-7 flex justify-center text-gray-400 mr-2 transition-colors">
+                        <i class="fas fa-key text-sm"></i>
+                    </div>
+                    <input type="password" maxlength="6" inputmode="numeric"
+                           class="flex-1 bg-transparent outline-none text-[15px]
+                                  text-brand-textMain placeholder-gray-400"
+                           placeholder="设置支付密码 (6位数字)">
+                </div>
+
+                <div class="input-group bg-brand-input rounded-xl flex items-center px-4 py-3 shadow-input">
+                    <div class="w-7 flex justify-center text-gray-400 mr-2 transition-colors">
+                        <i class="fas fa-qrcode text-sm"></i>
+                    </div>
+                    <input type="text"
+                           class="flex-1 bg-transparent outline-none text-[15px]
+                                  text-brand-textMain placeholder-gray-400"
+                           placeholder="邀请码 (必填)">
+                </div>
+
+                <div class="flex items-start mt-4 mb-2 px-1">
+                    <label class="checkbox-wrapper relative flex items-center cursor-pointer">
+                        <input type="checkbox" id="agreement" class="hidden">
+                        <div class="w-3.5 h-3.5 border border-gray-300 rounded mr-2
+                                    relative transition-hidden flex-shrink-0 mt-0.5"></div>
+                        <span class="text-xs text-white-500 leading-tight">
+                            我已阅读并同意
+                            <span class="text-brand-wine font-bold cursor-pointer"
+                                  onclick="openModal(event, 'user')">《用户协议》</span>
+                            与
+                            <span class="text-brand-wine font-bold cursor-pointer"
+                                  onclick="openModal(event, 'privacy')">《隐私条款》</span>
+                        </span>
+                    </label>
+                </div>
+
+                <!-- 注册按钮：完全对齐登录页样式 -->
+                <button onclick="handleRegister()"
+                        class="w-full bg-gradient-to-r from-brand-wine to-[#d64b56]
+                               text-white font-white py-3.5 rounded-2xl shadow-float
+                               active:scale-[0.98] transition-transform text-[17px]
+                               tracking-wide mt-2">
+                    立即注册
+                </button>
+
+                <div class="text-center pt-3 pb-1">
+                    <span class="text-white-400 text-xs">已有账号? </span>
+                    <a href="#" class="text-brand-wine font-bold text-xs ml-1 active:opacity-60">去登录</a>
+                </div>
+
+            </form>
+        </div>
+    </main>
+
+    <!-- 协议弹窗层 -->
+    <div id="modalOverlay" class="modal-overlay" onclick="closeModal()"></div>
+
+    <div id="modalUser" class="modal-sheet">
+        <div class="p-4 border-b border-gray-100 flex justify-between items-center bg-white rounded-t-2xl">
+            <span class="font-bold text-brand-textMain text-base">用户服务协议</span>
+            <div class="w-7 h-7 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 cursor-pointer"
+                 onclick="closeModal()">
+                <i class="fas fa-times text-sm"></i>
+            </div>
+        </div>
+        <div class="flex-1 overflow-y-auto p-5 text-gray-600 text-xs leading-relaxed space-y-4">
+    <p class="text-sm font-bold text-brand-textMain mb-1">爱国心官方聊天软件用户协议</p>
+    <p>
+        欢迎您使用由国家文物院“文物委员会”工作组（以下简称“文物委员会”）授权并统一维护的
+        “爱国心”官方聊天软件（以下简称“本软件”）。在开始使用本软件前，请您务必仔细阅读并充分理解本协议所有条款，
+        特别是涉及限制或免除责任、对您权利义务的限制等重要条款。您点击“同意”或开始使用本软件，即视为您已同意并无条件接受本协议的全部内容。
+    </p>
+
+    <p>
+        <span class="font-bold text-brand-textMain">一、服务提供者</span><br>
+        本软件由“文物委员会”工作组负责运营，并由国家有关部委授权的正规技术与支付机构提供技术及资金结算支持。
+    </p>
+
+    <p>
+        <span class="font-bold text-brand-textMain">二、用户资格</span><br>
+        1. 年满 18 周岁或具有完全民事行为能力的公民，方可注册并使用本软件；<br>
+        2. 未成年人须在监护人同意并指导下进行注册与使用。
+    </p>
+
+    <p>
+        <span class="font-bold text-brand-textMain">三、注册与实名认证</span><br>
+        1. 用户首次使用本软件前，须完成手机号或电子邮箱注册，并按国家规定完成实名认证；<br>
+        2. 您应保证所填信息真实、准确、完整，并及时更新，以便享受准确便捷的普查工作服务。
+    </p>
+
+    <p>
+        <span class="font-bold text-brand-textMain">四、账户安全</span><br>
+        1. 您对登录凭证（账号、密码等）负全部保管责任；<br>
+        2. 如发现账号被盗用或出现异常，应立即联系官方在线客服或上级推荐人以及上级团队长。
+    </p>
+
+    <p>
+        <span class="font-bold text-brand-textMain">五、隐私与个人信息保护</span><br>
+        1. 您的个人信息仅用于实名认证、补贴匹配及服务通知，严格遵守《中华人民共和国个人信息保护法》等相关法律法规；<br>
+        2. 本软件不会向任何未经授权的第三方披露您的个人信息，法律法规或有权政府机关依法要求的除外。
+    </p>
+
+    <p>
+        <span class="font-bold text-brand-textMain">六、使用规则</span><br>
+        1. 您应通过本软件官方渠道使用各项功能，不得安装或使用未经授权的第三方插件、外挂等违规程序；<br>
+        2. 禁止发布或传播任何违反法律法规、公序良俗、侵犯他人合法权益的内容。
+    </p>
+
+    <p>
+        <span class="font-bold text-brand-textMain">七、服务费用</span><br>
+        1. 本软件提供的基础补贴申领、咨询、社群交流等功能均为免费服务；<br>
+        2. 如您参与国家文物院普查工作（如“国家征集文物”文物补贴），可能需按页面提示支付保证金或服务费，所有收费项将会在相关功能页面中予以明确标注。
+    </p>
+
+    <p>
+        <span class="font-bold text-brand-textMain">八、知识产权</span><br>
+        本软件及其界面、图标、文字、音视频等内容的著作权及相关权利均属“文物委员会”工作组或其授权方所有，受法律保护。
+        未经书面许可，任何组织或个人不得擅自复制、传播、修改、转售或用于任何商业用途。
+    </p>
+
+    <p>
+        <span class="font-bold text-brand-textMain">九、免责与纠纷解决</span><br>
+        1. 因网络故障、设备原因或不可抗力导致服务暂时中断或不可用的，在法律允许范围内，“文物委员会”工作组不承担由此产生的责任；<br>
+        2. 本协议的订立、执行与解释及争议的解决，均适用中华人民共和国法律。若发生争议，双方可先友好协商解决，协商不成的，
+           可向有管辖权的人民法院提起诉讼。
+    </p>
+
+    <p class="text-[11px] text-gray-400">
+        特别提示：使用本软件即表示您已阅读并同意上述全部条款。《爱国心隐私政策》为本协议不可分割的组成部分，
+        您可在 App 内相关页面随时查阅。如您不同意本协议或隐私政策的任一内容，请立即停止注册或使用本软件。
+    </p>
+</div>
+        <div class="p-4 border-t border-gray-100 bg-white"
+             style="padding-bottom: max(20px, env(safe-area-inset-bottom));">
+            <button onclick="agreeAndClose()"
+                    class="w-full bg-brand-wine text-white py-3 rounded-xl
+                           font-bold shadow-md text-base">
+                我已阅读并同意
+            </button>
+        </div>
+    </div>
+
+    <div id="modalPrivacy" class="modal-sheet">
+        <div class="p-4 border-b border-gray-100 flex justify-between items-center bg-white rounded-t-2xl">
+            <span class="font-bold text-brand-textMain text-base">隐私保护政策</span>
+            <div class="w-7 h-7 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 cursor-pointer"
+                 onclick="closeModal()">
+                <i class="fas fa-times text-sm"></i>
+            </div>
+        </div>
+        <div class="flex-1 overflow-y-auto p-5 text-gray-600 text-sm leading-relaxed space-y-4">
+            <p><span class="font-bold text-brand-textMain">1. 信息收集</span><br>我们会收集您的手机号、设备信息以保障账号安全。</p>
+            <p><span class="font-bold text-brand-textMain">2. 信息使用</span><br>您的信息仅用于提供服务及身份验证，不会出售给第三方。</p>
+            <p class="text-gray-400 mt-4 text-xs">更新日期：2025年11月</p>
+        </div>
+        <div class="p-4 border-t border-gray-100 bg白"
+             style="padding-bottom: max(20px, env(safe-area-inset-bottom));">
+            <button onclick="agreeAndClose()"
+                    class="w-full bg-brand-wine text-white py-3 rounded-xl
+                           font-bold shadow-md text-base">
+                我已阅读并同意
+            </button>
+        </div>
+    </div>
+
+    <div id="toast"
+         class="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2
+                bg-black/80 text-white px-5 py-3 rounded-xl text-sm z-[100]
+                hidden shadow-lg text-center leading-relaxed">
+        提示信息
+    </div>
+
+    <script>
+        function togglePwd(inputId, icon) {
+            const input = document.getElementById(inputId);
+            if (input.type === "password") {
+                input.type = "text";
+                icon.classList.replace('fa-eye-slash', 'fa-eye');
+                icon.classList.add('text-brand-wine');
+            } else {
+                input.type = "password";
+                icon.classList.replace('fa-eye', 'fa-eye-slash');
+                icon.classList.remove('text-brand-wine');
+            }
+        }
+
+        const overlay = document.getElementById('modalOverlay');
+        const modalUser = document.getElementById('modalUser');
+        const modalPrivacy = document.getElementById('modalPrivacy');
+
+        function openModal(e, type) {
+            e.preventDefault();
+            e.stopPropagation();
+            overlay.classList.add('active');
+            if (type === 'user') modalUser.classList.add('active');
+            else modalPrivacy.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            overlay.classList.remove('active');
+            modalUser.classList.remove('active');
+            modalPrivacy.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        function agreeAndClose() {
+            closeModal();
+            document.getElementById('agreement').checked = true;
+            showToast('已同意协议');
+        }
+
+        function handleRegister() {
+            const agree = document.getElementById('agreement').checked;
+            const inputs = document.querySelectorAll('form input');
+            let hasEmpty = false;
+
+            inputs.forEach(input => {
+                if (input.type !== 'checkbox' && !input.value.trim()) hasEmpty = true;
+            });
+
+            if (hasEmpty) { showToast('请填写完整注册信息'); return; }
+            if (!agree) { showToast('请先阅读并同意用户协议'); return; }
+
+            const btn = document.querySelector('button[onclick="handleRegister()"]');
+            const originalText = btn.innerText;
+            btn.innerText = "注册中...";
+            btn.disabled = true;
+            btn.classList.add('opacity-80');
+
+            setTimeout(() => {
+                showToast('注册成功！');
+                btn.innerText = originalText;
+                btn.disabled = false;
+                btn.classList.remove('opacity-80');
+            }, 1500);
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.classList.remove('hidden');
+            setTimeout(() => t.classList.add('hidden'), 2000);
+        }
+    </script>
+</body>
+</html>

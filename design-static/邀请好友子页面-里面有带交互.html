@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>邀请好友</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 FontAwesome 图标 -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- 引入 html2canvas 用于生成海报 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            red: '#C93830',       // 柔和朱红
+                            brown: '#3E2B26',     // 深栗棕
+                            gold: '#D4B06A',      // 香槟金
+                            goldLight: '#F3E5C2', // 浅金
+                            bg: '#F5F7FA',        // 冷灰底
+                            textMain: '#1A1A1A',  // 深灰主文
+                            textSub: '#999999',   // 浅灰文字
+                        }
+                    },
+                    boxShadow: {
+                        'card': '0 8px 30px rgba(0, 0, 0, 0.06)',
+                        'float': '0 15px 40px -10px rgba(201, 56, 48, 0.3)',
+                        'gold': '0 4px 15px rgba(212, 176, 106, 0.3)'
+                    },
+                    fontFamily: {
+                        din: ['DIN Alternate', 'Roboto', 'Arial', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F5F7FA;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            padding-bottom: env(safe-area-inset-bottom);
+            width: 100vw;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* 顶部背景流光 */
+        .header-bg {
+            position: absolute; top: 0; left: 0; width: 100%; height: 320px;
+            background: linear-gradient(160deg, #C93830 0%, #A62F28 60%, #F5F7FA 100%);
+            border-bottom-left-radius: 40px;
+            border-bottom-right-radius: 40px;
+            z-index: 0;
+            overflow: hidden;
+        }
+        /* 装饰圆环 */
+        .orb {
+            position: absolute; border-radius: 50%;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .safe-top { padding-top: max(12px, env(safe-area-inset-top)); }
+        
+        /* 虚线边框 */
+        .dashed-border {
+            background-image: url("data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg'%3e%3crect width='100%25' height='100%25' fill='none' rx='16' ry='16' stroke='%23CCCCCCFF' stroke-width='1' stroke-dasharray='6%2c 6' stroke-dashoffset='0' stroke-linecap='square'/%3e%3c/svg%3e");
+        }
+
+        /* 海报轮播容器 */
+        .poster-carousel {
+            display: flex;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            gap: 16px;
+            padding: 0 24px;
+            -webkit-overflow-scrolling: touch;
+        }
+        .poster-slide {
+            flex: 0 0 100%; /* 这里的宽度可以根据需要调整，比如 85% 让用户看到一点下一张 */
+            scroll-snap-align: center;
+            position: relative;
+            transform: scale(0.95);
+            transition: transform 0.3s;
+        }
+        .poster-slide.active {
+            transform: scale(1);
+        }
+
+        /* 5种海报背景样式 */
+        .poster-bg-1 { background: linear-gradient(135deg, #FFFDF7 0%, #FFFFFF 100%); }
+        .poster-bg-2 { background: linear-gradient(135deg, #C93830 0%, #8B1D29 100%); color: white !important; }
+        .poster-bg-3 { background: radial-gradient(circle at top right, #3E2B26, #1A1A1A); color: #D4B06A !important; }
+        .poster-bg-4 { background: linear-gradient(180deg, #E0F2FE 0%, #FFFFFF 100%); color: #0284C7 !important; }
+        .poster-bg-5 { background: url('https://images.unsplash.com/photo-1557683316-973673baf926?q=80&w=1000&auto=format&fit=crop') center/cover; color: white !important; }
+
+        /* 海报内文字适配 */
+        .text-adaptive { color: inherit; }
+        .border-adaptive { border-color: currentColor; opacity: 0.2; }
+    </style>
+</head>
+<body class="min-h-screen relative flex flex-col">
+
+    <!-- 1. 背景层 -->
+    <div class="header-bg">
+        <div class="orb w-72 h-72 -top-20 -right-20"></div>
+        <div class="orb w-40 h-40 top-20 -left-10"></div>
+    </div>
+
+    <!-- 2. 顶部导航 -->
+    <header class="relative z-10 px-5 safe-top flex justify-between items-center mb-2">
+        <button onclick="history.back()" class="w-9 h-9 flex items-center justify-center bg-white/10 backdrop-blur-md rounded-full shadow-sm active:bg-white/20 transition-colors text-white border border-white/20">
+            <i class="fas fa-chevron-left text-sm"></i>
+        </button>
+        <div class="text-lg font-bold text-white tracking-wide">邀请好友</div>
+        <div class="w-9"></div> 
+    </header>
+
+    <!-- 3. 主内容区域 -->
+    <main class="relative z-10 flex-1 overflow-y-auto no-scrollbar pb-8 flex flex-col">
+
+        <!-- 提示语 -->
+        <div class="text-center text-white/90 mb-4 mt-1 px-6">
+            <h2 class="text-2xl font-bold tracking-wider mb-1">专属海报</h2>
+            <p class="text-xs opacity-80 bg-white/10 inline-block px-3 py-1 rounded-full backdrop-blur-sm border border-white/10">
+                左右滑动切换样式
+            </p>
+        </div>
+
+        <!-- 海报轮播区 (核心) -->
+        <div class="poster-carousel no-scrollbar pb-6" id="posterCarousel">
+            
+            <!-- 海报 1: 经典白金 -->
+            <div class="poster-slide" id="poster-1">
+                <div class="bg-white rounded-[24px] p-6 shadow-float relative overflow-hidden poster-bg-1 text-brand-textMain h-auto aspect-[3/4.5] flex flex-col items-center justify-between border-4 border-white">
+                    <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-brand-gold to-transparent opacity-50"></div>
+                    <div class="mt-4 text-center">
+                        <div class="w-16 h-16 rounded-full p-0.5 border-2 border-brand-gold mx-auto mb-3 overflow-hidden">
+                            <img src="https://i.pravatar.cc/150?img=68" class="w-full h-full object-cover rounded-full">
+                        </div>
+                        <div class="text-lg font-bold">王金主</div>
+                        <div class="text-xs opacity-60 mt-1">诚邀您加入 · 共享财富</div>
+                    </div>
+                    <div class="flex-1 flex items-center justify-center w-full my-4">
+                        <div class="bg-white p-3 rounded-xl shadow-inner border border-gray-100">
+                             <img src="https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=InviteCode:267877" class="w-40 h-40 object-contain mix-blend-multiply opacity-90">
+                        </div>
+                    </div>
+                    <div class="text-center w-full">
+                        <div class="text-xs opacity-50 mb-1">我的邀请码</div>
+                        <div class="text-3xl font-bold font-din tracking-widest text-brand-red">267877</div>
+                        <div class="mt-4 text-[10px] opacity-40">长按识别二维码加入我们</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 海报 2: 国潮红金 -->
+            <div class="poster-slide" id="poster-2">
+                <div class="rounded-[24px] p-6 shadow-float relative overflow-hidden poster-bg-2 h-auto aspect-[3/4.5] flex flex-col items-center justify-between border-4 border-[#A62F28]">
+                    <div class="absolute inset-0 opacity-10 bg-[url('https://www.transparenttextures.com/patterns/chinese-new-year.png')]"></div>
+                    <div class="mt-6 text-center relative z-10">
+                        <div class="text-2xl font-bold tracking-[0.2em] mb-2 text-[#FFD700]">爱国心</div>
+                        <div class="w-16 h-16 rounded-full border-2 border-[#FFD700] mx-auto mb-2 overflow-hidden bg-white/20 p-1">
+                            <img src="https://i.pravatar.cc/150?img=68" class="w-full h-full object-cover rounded-full">
+                        </div>
+                        <div class="text-sm opacity-90">王金主</div>
+                    </div>
+                    <div class="bg-white p-2 rounded-lg shadow-lg relative z-10">
+                         <img src="https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=InviteCode:267877" class="w-40 h-40 object-contain">
+                    </div>
+                    <div class="text-center w-full relative z-10">
+                        <div class="text-sm opacity-80 mb-1 text-[#FFD700]">INVITE CODE</div>
+                        <div class="text-4xl font-bold font-din tracking-widest text-white">267877</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 海报 3: 黑金尊享 -->
+            <div class="poster-slide" id="poster-3">
+                <div class="rounded-[24px] p-6 shadow-float relative overflow-hidden poster-bg-3 h-auto aspect-[3/4.5] flex flex-col items-center justify-between border-4 border-[#3E2B26]">
+                    <div class="mt-4 text-center w-full border-b border-white/10 pb-4">
+                        <i class="fas fa-crown text-3xl mb-2"></i>
+                        <div class="text-xl font-serif tracking-widest">VIP INVITATION</div>
+                    </div>
+                    <div class="flex-1 flex flex-col justify-center items-center gap-4">
+                        <div class="text-sm opacity-80">王金主 邀请您成为合伙人</div>
+                        <div class="p-1 border border-[#D4B06A]/50 rounded-lg">
+                            <div class="bg-white p-2 rounded">
+                                <img src="https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=InviteCode:267877" class="w-36 h-36 object-contain">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-center w-full border-t border-white/10 pt-4">
+                        <div class="text-[10px] opacity-50 mb-1">邀请码</div>
+                        <div class="text-2xl font-bold font-din tracking-widest">267 877</div>
+                    </div>
+                </div>
+            </div>
+
+             <!-- 海报 4: 极简商务 -->
+             <div class="poster-slide" id="poster-4">
+                <div class="rounded-[24px] p-8 shadow-float relative overflow-hidden poster-bg-4 h-auto aspect-[3/4.5] flex flex-col items-center justify-center border-4 border-white">
+                    <div class="absolute top-0 right-0 w-32 h-32 bg-blue-400/20 rounded-full blur-3xl"></div>
+                    <div class="bg-white/60 backdrop-blur-sm rounded-2xl p-6 w-full text-center shadow-sm">
+                        <div class="w-14 h-14 rounded-full mx-auto mb-3 overflow-hidden shadow-sm">
+                            <img src="https://i.pravatar.cc/150?img=68" class="w-full h-full object-cover">
+                        </div>
+                        <div class="text-gray-800 font-bold mb-6">王金主</div>
+                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=InviteCode:267877" class="w-40 h-40 mx-auto object-contain mix-blend-darken">
+                        <div class="mt-6 pt-4 border-t border-gray-200">
+                            <div class="text-xs text-gray-400">邀请码</div>
+                            <div class="text-3xl font-bold text-gray-800 font-din">267877</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 海报 5: 风景遮罩 -->
+            <div class="poster-slide" id="poster-5">
+                <div class="rounded-[24px] shadow-float relative overflow-hidden poster-bg-5 h-auto aspect-[3/4.5] flex flex-col items-center justify-end pb-10 border-4 border-white/20">
+                    <div class="absolute inset-0 bg-black/30"></div>
+                    <div class="relative z-10 bg-white/90 backdrop-blur-md w-[85%] rounded-2xl p-5 text-center shadow-2xl text-gray-800">
+                        <div class="absolute -top-6 left-1/2 -translate-x-1/2 w-12 h-12 rounded-full border-4 border-white overflow-hidden shadow-md">
+                             <img src="https://i.pravatar.cc/150?img=68" class="w-full h-full object-cover">
+                        </div>
+                        <div class="mt-6 mb-4">
+                            <div class="text-sm font-bold">王金主</div>
+                            <div class="text-[10px] text-gray-500">邀请您一起看世界</div>
+                        </div>
+                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=InviteCode:267877" class="w-32 h-32 mx-auto object-contain">
+                        <div class="mt-3 text-brand-red font-bold font-din text-xl">267877</div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- 指示点 -->
+        <div class="flex justify-center gap-2 mb-6 mt-2" id="dotsContainer">
+            <div class="w-2 h-2 rounded-full bg-brand-gold transition-all w-4"></div>
+            <div class="w-2 h-2 rounded-full bg-gray-300"></div>
+            <div class="w-2 h-2 rounded-full bg-gray-300"></div>
+            <div class="w-2 h-2 rounded-full bg-gray-300"></div>
+            <div class="w-2 h-2 rounded-full bg-gray-300"></div>
+        </div>
+
+        <!-- 底部操作区 -->
+        <div class="px-6 space-y-4">
+            <!-- 复制操作 -->
+            <div class="bg-white rounded-2xl p-4 shadow-card flex justify-between items-center">
+                <div>
+                    <div class="text-xs text-gray-400 mb-1">专属邀请链接</div>
+                    <div class="text-xs text-gray-600 font-mono w-48 truncate">t.znumh.top/r?code=267877</div>
+                </div>
+                <button onclick="copyText('link')" class="bg-[#FFF0F0] text-brand-red px-3 py-1.5 rounded-lg text-xs font-bold active:scale-95 transition-transform">
+                    复制链接
+                </button>
+            </div>
+
+            <!-- 保存按钮 -->
+            <button onclick="generatePoster()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-brand-red to-[#E6453A] text-white font-bold shadow-lg active:scale-95 transition-transform flex items-center justify-center gap-2" id="saveBtn">
+                <i class="fas fa-download"></i> 保存海报到相册
+            </button>
+            
+            <div class="text-center text-[10px] text-gray-400 pb-4">
+                保存后可分享至微信、朋友圈
+            </div>
+        </div>
+
+    </main>
+
+    <!-- 生成结果弹窗 -->
+    <div id="resultModal" class="fixed inset-0 z-50 bg-black/90 hidden flex flex-col items-center justify-center p-6 backdrop-blur-sm">
+        <div class="text-white text-sm mb-4">长按下方图片保存</div>
+        <img id="resultImg" class="w-full max-w-sm rounded-xl shadow-2xl mb-6">
+        <button onclick="document.getElementById('resultModal').classList.add('hidden')" class="bg-white/20 text-white px-6 py-2 rounded-full text-sm backdrop-blur">关闭</button>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-black/80 text-white px-5 py-2.5 rounded-xl text-sm z-[100] hidden shadow-lg text-center font-medium backdrop-blur-sm pointer-events-none"></div>
+
+    <script>
+        // 1. 轮播指示器逻辑
+        const carousel = document.getElementById('posterCarousel');
+        const dots = document.getElementById('dotsContainer').children;
+        let currentIndex = 0;
+
+        carousel.addEventListener('scroll', () => {
+            const scrollLeft = carousel.scrollLeft;
+            const width = carousel.offsetWidth; // 这里的宽度不完全准确，因为有gap
+            // 简单估算索引
+            const index = Math.round(scrollLeft / (width * 0.8)); // 0.8 是因为卡片宽度略小于容器
+            
+            if (index !== currentIndex && index < 5) {
+                currentIndex = index;
+                updateDots(index);
+            }
+        });
+
+        function updateDots(index) {
+            for (let i = 0; i < dots.length; i++) {
+                if (i === index) {
+                    dots[i].classList.add('bg-brand-gold', 'w-4');
+                    dots[i].classList.remove('bg-gray-300', 'w-2');
+                } else {
+                    dots[i].classList.remove('bg-brand-gold', 'w-4');
+                    dots[i].classList.add('bg-gray-300', 'w-2');
+                }
+            }
+        }
+
+        // 2. 生成海报逻辑
+        function generatePoster() {
+            const btn = document.getElementById('saveBtn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 生成中...';
+            btn.disabled = true;
+
+            // 获取当前显示的海报元素
+            const currentPoster = document.getElementById(`poster-${currentIndex + 1}`).firstElementChild;
+
+            html2canvas(currentPoster, {
+                scale: 2, // 高清
+                useCORS: true, // 允许跨域图片
+                backgroundColor: null,
+            }).then(canvas => {
+                const imgData = canvas.toDataURL('image/png');
+                document.getElementById('resultImg').src = imgData;
+                document.getElementById('resultModal').classList.remove('hidden');
+                
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }).catch(err => {
+                console.error(err);
+                showToast('生成失败，请重试');
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            });
+        }
+
+        // 3. 复制
+        function copyText(type) {
+            showToast('链接已复制');
+        }
+
+        // 通用 Toast
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.classList.remove('hidden');
+            setTimeout(() => t.classList.add('hidden'), 1500);
+        }
+    </script>
+</body>
+</html>

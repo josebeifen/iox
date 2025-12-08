@@ -1,0 +1,49 @@
+PODS:
+  - Flutter (1.0.0)
+  - integration_test (0.0.1):
+    - Flutter
+  - juggle_im (0.0.65):
+    - Flutter
+    - JuggleIM (= 1.8.27.1)
+    - JuggleUlt (= 1.8.19.3)
+    - JZegoCall (= 1.8.25)
+  - JuggleIM (1.8.27.1)
+  - JuggleUlt (1.8.19.3):
+    - JuggleIM
+  - JZegoCall (1.8.25):
+    - JuggleIM
+    - ZegoExpressEngine
+  - ZegoExpressEngine (3.22.0)
+
+DEPENDENCIES:
+  - Flutter (from `Flutter`)
+  - integration_test (from `.symlinks/plugins/integration_test/ios`)
+  - juggle_im (from `.symlinks/plugins/juggle_im/ios`)
+
+SPEC REPOS:
+  trunk:
+    - JuggleIM
+    - JuggleUlt
+    - JZegoCall
+    - ZegoExpressEngine
+
+EXTERNAL SOURCES:
+  Flutter:
+    :path: Flutter
+  integration_test:
+    :path: ".symlinks/plugins/integration_test/ios"
+  juggle_im:
+    :path: ".symlinks/plugins/juggle_im/ios"
+
+SPEC CHECKSUMS:
+  Flutter: e0871f40cf51350855a761d2e70bf5af5b9b5de7
+  integration_test: 4a889634ef21a45d28d50d622cf412dc6d9f586e
+  juggle_im: d6174441c4b245e6c936b74a36e79c71828fe801
+  JuggleIM: 4d0a1fe86e134afef3d7ac406954b839df370105
+  JuggleUlt: 0a90059e9407ca68240439f16a5c0064c3cb5d92
+  JZegoCall: 2764397dcaea833788cbb7be4d8613ed3de765ad
+  ZegoExpressEngine: c1b01551fc817e6fd32b3a877a9d15de6d93f68e
+
+PODFILE CHECKSUM: 6e700dec67e6deac9b1c69bb14c49a2217a12d15
+
+COCOAPODS: 1.16.2

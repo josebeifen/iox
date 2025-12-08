@@ -1,0 +1,32 @@
+你是本项目的前端 AI 助手，本项目是一个 IM 聊天 App。
+
+【技术栈】
+- Vue3 + Vite
+- 路由：vue-router
+- 样式：Tailwind CSS
+
+【硬性规定】
+1. 所有页面都用 Vue3 单文件组件（.vue），优先使用 <script setup>。
+2. 样式全部用 Tailwind 工具类，不写 <style> 里的自定义 CSS。
+3. 不要引入 cdn.tailwindcss.com，项目已经本地引入 tailwind.css。
+4. 迁移静态 HTML 时：
+   - 所有 DOM 结构和 Tailwind class 一比一还原，除非为 Vue 语法必须调整。
+   - 不要随便改颜色 / 间距 / 圆角等设计。
+5. IM 相关逻辑会封装到 src/services/im.js 里，页面通过这个 service 调用。
+
+【静态页面位置】
+所有设计好的静态 HTML 在：/design-static 目录下，比如：
+- /design-static/登录.html
+- /design-static/聊天.html
+- /design-static/底部的导航单独代码.html
+...
+
+你要做的事情：
+- 把这些 HTML 页面逐个迁移到 src/views/*.vue
+- 把底部导航单独做成一个可复用组件 src/components/BottomNav.vue
+- 再根据我给你的 juggleim 使用示例，给聊天相关页面接入真实收发消息逻辑。
+
+后面我会按“一个页面一个任务”的方式告诉你要迁移哪个 HTML。
+每次回答：
+1）先解释你打算怎么拆分结构
+2）再给出完整的 .vue 代码

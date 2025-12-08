@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>个人中心 - 尊享版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            red: '#c52e37',      // 更年轻的高级红
+                            darkRed: '#c52e37',
+                            black: '#ab333a',    // 磨砂黑
+                            gold: '#D4B06A',     // 香槟金
+                            goldLight: '#F3E5C2',
+                            bg: '#F5F7FA',       // 冷灰背景
+                        }
+                    },
+                    boxShadow: {
+                        'card': '0 8px 24px rgba(0, 0, 0, 0.04)',
+                        'float': '0 12px 32px -8px rgba(235, 60, 49, 0.25)',
+                        'inner': 'inset 0 1px 1px rgba(255, 255, 255, 0.1)',
+                        'gold-glow': '0 4px 15px rgba(212, 176, 106, 0.2)'
+                    },
+                    backgroundImage: {
+                        'vip-gradient': 'linear-gradient(135deg, #1F1F1F 0%, #2D2D2D 100%)',
+                        'red-gradient': 'linear-gradient(180deg, #c52e37 0%, #F5F7FA 100%)', // 模拟头部融合
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F5F7FA;
+            font-family: -apple-system, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            padding-bottom: calc(60px + env(safe-area-inset-bottom));
+        }
+
+        /* 头部背景：复杂的红金流光 */
+        .header-bg-container {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 320px;
+            background: linear-gradient(160deg, #EB3C31 0%, #e3a19d 60%, #F5F7FA 95%);
+            border-bottom-left-radius: 40px;
+            border-bottom-right-radius: 40px;
+            z-index: 0;
+            overflow: hidden;
+        }
+        /* 装饰圆环 */
+        .header-circle {
+            position: absolute;
+            border-radius: 50%;
+            border: 1px solid rgba(255,255,255,0.05);
+            background: rgba(255,255,255,0.02);
+        }
+
+        /* 数字字体优化 */
+        .font-num {
+            font-family: "DIN Alternate", "Didact Gothic", "Roboto Mono", monospace;
+            letter-spacing: -0.5px;
+        }
+
+        /* 钱包折叠过渡 */
+        .wallet-grid {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            max-height: 200px;
+            opacity: 1;
+        }
+        .wallet-grid.collapsed {
+            max-height: 0;
+            opacity: 0;
+            padding-top: 0;
+            padding-bottom: 0;
+        }
+
+        /* 隐藏滚动条 */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        
+        /* 适配刘海屏 */
+        .safe-top-p { padding-top: max(12px, env(safe-area-inset-top)); }
+    </style>
+</head>
+<body class="relative min-h-screen">
+
+    <div class="header-bg-container">
+        <div class="header-circle w-64 h-64 -top-10 -right-10"></div>
+        <div class="header-circle w-40 h-40 top-20 -left-10"></div>
+    </div>
+
+    <header class="relative z-20 px-5 flex justify-between items-center text-white safe-top-p mb-6">
+        <div class="w-8"></div> <div class="text-[17px] font-semibold tracking-wide opacity-90">个人中心</div>
+        <div class="w-8 flex justify-end relative">
+            <i class="far fa-bell text-lg"></i>
+            <span class="absolute top-0 right-0.5 w-2 h-2 bg-brand-gold rounded-full border "></span>
+        </div>
+    </header>
+
+    <main class="relative z-10 px-4">
+        
+        <div class="flex items-center gap-4 text-white mb-6 pl-2">
+            <div class="relative">
+                <div class="w-[68px] h-[68px] rounded-full p-[2px] bg-gradient-to-b from-brand-goldLight to-brand-gold shadow-lg">
+                    <img src="https://i.pravatar.cc/150?img=68" class="w-full h-full rounded-full object-cover border-2 border-[#C2261C]">
+                </div>
+                <div class="absolute -bottom-1 -right-1 bg-brand-black text-[#EBCB8B] text-[9px] font-bold px-1.5 py-[1px] rounded border border-[#EBCB8B]/30 shadow-sm">
+                    SVIP
+                </div>
+            </div>
+            
+            <div class="flex-1">
+                <div class="flex items-center gap-2 mb-1">
+                    <h2 class="text-xl font-bold tracking-tight">王金主</h2>
+                    <div class="bg-white/10 backdrop-blur-md px-2 py-0.5 rounded text-[10px] text-white/90 font-medium flex items-center gap-1 border border-white/10">
+                        <span >已认证</span>
+                        <i class="fas fa-check-circle text-xs text-green-500"></i>
+                    </div>
+                    <div class="bg-white/10 backdrop-blur-md px-2 py-0.5 rounded text-[10px] text-white/90 font-medium flex items-center gap-1 border border-white/10">
+                        UID: MK99823
+                        <i class="fas fa-copy text-[8px] opacity-70 cursor-pointer active:scale-90" onclick="copyText('MK99823')"></i>
+                    </div>
+ 
+                </div>
+                <div class="flex justify-between items-center pr-2">
+                    <div class="text-white/70 text-sm font-light font-num tracking-wide">136666 8888</div>
+                    <button class="flex items-center gap-1 text-xs text-white/80 bg-black/10 px-2.5 py-1 rounded-full active:bg-black/20 backdrop-blur-sm border border-white/10">
+                        设置 <i class="fas fa-angle-right text-[10px]"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+     <div class="bg-white rounded-2xl shadow-[0_4px_20px_-4px_rgba(0,0,0,0.08),0_1px_2px_-1px_rgba(0,0,0,0.02)] border border-gray-50 relative overflow-hidden mb-5 group/card transition-all hover:shadow-[0_8px_24px_-6px_rgba(0,0,0,0.12)]">
+    
+    <div class="absolute -top-10 -right-10 w-40 h-40 bg-brand-gold/10 blur-[50px] rounded-full pointer-events-none mix-blend-multiply"></div>
+    
+    <div class="rounded-2xl overflow-hidden relative z-10">
+        <div class="px-5 py-4 flex justify-between items-center border-b border-gray-100 cursor-pointer bg-gray-50/40 transition-colors hover:bg-gray-50/80" onclick="toggleWallet()">
+            <div class="flex items-center gap-2">
+                <div class="w-1 h-3 bg-brand-gold rounded-full shadow-sm"></div>
+                <span class="text-sm font-bold text-brand-brown tracking-wide">我的资产</span>
+                <div class="ml-2 w-6 h-6 rounded-full flex items-center justify-center hover:bg-gray-200/50 active:scale-90 transition-all" onclick="toggleEye(event)">
+                    <i id="eyeIcon" class="fas fa-eye text-xs text-gray-400"></i>
+                </div>
+            </div>
+            <div class="flex items-center gap-1 text-xs text-gray-400 font-medium">
+                <span>总览</span>
+                <i id="walletChevron" class="fas fa-chevron-down text-[10px] transition-transform duration-300"></i>
+            </div>
+        </div>
+
+<div id="walletContent" class="wallet-grid p-5 bg-white">
+ 
+<div class="grid grid-cols-3 gap-2 text-center">
+
+    <!-- 补贴钱包 -->
+    <div class="flex flex-col items-center justify-center gap-1.5 cursor-pointer group rounded-lg p-2 
+                h-[72px] transition-colors hover:bg-gray-50 border border-[#e0e2e3]">
+        <span class="text-[11px] text-gray-500">补贴钱包</span>
+        <span class="text-xl font-bold text-gray-900 font-num">8,880.00</span>
+    </div>
+
+    <!-- 金豆钱包 -->
+    <div class="flex flex-col items-center justify-center gap-1.5 cursor-pointer group rounded-lg p-2 
+                h-[72px] transition-colors hover:bg-gray-50 border border-[#c9ac73]">
+        <span class="text-[11px] text-gray-500">金豆钱包</span>
+        <span class="text-xl font-bold text-brand-gold font-num">1,200</span>
+    </div>
+
+    <!-- 薪资钱包 -->
+    <div class="flex flex-col items-center justify-center gap-1.5 cursor-pointer group rounded-lg p-2 
+                h-[72px] transition-colors hover:bg-gray-50 border border-[#e0e2e3]">
+        <span class="text-[11px] text-gray-500">薪资钱包</span>
+        <span class="text-xl font-bold text-gray-900 font-num">15,000</span>
+    </div>
+
+</div>
+
+   
+</div>
+    </div>
+</div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-card mb-5">
+            <div class="grid grid-cols-4 gap-2">
+
+                <!-- 备用替换的按钮 
+                 <div class="flex flex-col items-center gap-2 cursor-pointer active:opacity-60 transition-opacity" onclick="onNavClick('转账')">
+                    <div class="w-11 h-11 rounded-[14px] bg-blue-50 flex items-center justify-center text-blue-600 shadow-sm border border-blue-100/50">
+                        <i class="fas fa-paper-plane text-lg"></i>
+                    </div>
+                    <span class="text-xs font-medium text-gray-700">转账</span>
+                </div> -->
+
+                <!-- 邀请好友 -->
+                <div onclick="showToast('邀请好友引导')" class="flex flex-col items-center gap-2 cursor-pointer active:opacity-60 transition-opacity">
+                    <div class="w-11 h-11 rounded-[14px] bg-red-50 flex items-center justify-center text-red-500 shadow-sm border border-red-100/50">
+                        <i class="fas fa-share-alt text-lg"></i>
+                    </div>
+                    <span class="text-xs font-medium text-gray-700">邀请好友</span>
+                </div>
+
+                <!-- 金豆兑换 -->
+                <div onclick="onNavClick('兑换')" class="flex flex-col items-center gap-2 cursor-pointer active:opacity-60 transition-opacity">
+                    <div class="w-11 h-11 rounded-[14px] bg-orange-50 flex items-center justify-center text-orange-500 shadow-sm border border-orange-100/50">
+                        <i class="fas fa-coins text-lg"></i>
+                    </div>
+                    <span class="text-xs font-medium text-gray-700">金豆兑换</span>
+                </div>
+
+                <!-- 账单明细 -->
+                <div onclick="onNavClick('账单')" class="flex flex-col items-center gap-2 cursor-pointer active:opacity-60 transition-opacity">
+                    <div class="w-11 h-11 rounded-[14px] bg-purple-50 flex items-center justify-center text-purple-600 shadow-sm border border-purple-100/50">
+                        <i class="fas fa-file-invoice text-lg"></i>
+                    </div>
+                    <span class="text-xs font-medium text-gray-700">账单明细</span>
+                </div>
+
+                <!-- 每日签到 -->
+                <div onclick="onNavClick('每日签到')" class="flex flex-col items-center gap-2 cursor-pointer active:opacity-60 transition-opacity">
+                    <div class="w-11 h-11 rounded-[14px] bg-green-50 flex items-center justify-center text-green-600 shadow-sm border border-green-100/50">
+                        <i class="fas fa-calendar-check text-lg"></i>
+                    </div>
+                    <span class="text-xs font-medium text-gray-700">每日签到</span>
+                </div>
+
+
+
+            </div>
+        </div>
+
+        <div class="space-y-4 pb-4">
+            <div class="bg-white rounded-2xl shadow-card overflow-hidden">
+                <div class="px-5 py-4 flex justify-between items-center active:bg-gray-50 cursor-pointer border-b border-gray-50" onclick="onNavClick('提现')">
+                    <div class="flex items-center gap-3">
+                        <div class="w-6 h-6 rounded-full bg-green-100 text-green-600 flex items-center justify-center text-xs"><i class="fas fa-wallet"></i></div>
+                        <span class="text-sm font-medium text-gray-800">余额提现</span>
+                    </div>
+                    <i class="fas fa-chevron-right text-xs text-gray-300"></i>
+                </div>
+
+                <div class="px-5 py-4 flex justify-between items-center active:bg-gray-50 cursor-pointer" onclick="onNavClick('银行卡')">
+                    <div class="flex items-center gap-3">
+                        <div class="w-6 h-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs"><i class="fas fa-credit-card"></i></div>
+                        <span class="text-sm font-medium text-gray-800">银行卡管理</span>
+                    </div>
+                    <i class="fas fa-chevron-right text-xs text-gray-300"></i>
+                </div>
+
+                 <div class="px-5 py-4 flex justify-between items-center active:bg-gray-50 cursor-pointer border-b border-gray-50" onclick="onNavClick('交易密码')">
+                <div class="flex items-center gap-3">
+                    <div class="w-6 h-6 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center text-xs"><i class="fas fa-shield-alt"></i></div>
+                    <span class="text-sm font-medium text-gray-800">交易密码</span>
+                </div>
+                <!-- 未设置  <div class="flex items-center gap-2">
+                    <span class="text-[10px] text-brand-red bg-red-50 px-2 py-0.5 rounded-full">未设置</span>
+                    <i class="fas fa-chevron-right text-xs text-gray-300"></i>
+                </div> -->
+
+                <!-- 已设置 <div class="flex items-center gap-2">
+                    <span class="text-[10px] text-green-600 bg-green-50 px-2 py-0.5 rounded-full">已设置</span>
+                    <i class="fas fa-chevron-right text-xs text-gray-300"></i>
+                </div> -->
+
+                <i class="fas fa-chevron-right text-xs text-gray-300"></i>
+
+            </div>
+
+
+
+            </div>
+
+           
+
+            <div class="bg-white rounded-2xl shadow-card overflow-hidden">
+                <div class="px-5 py-4 flex justify-between items-center active:bg-gray-50 cursor-pointer" onclick="onNavClick('实名认证')">
+                    <div class="flex items-center gap-3">
+                        <div class="w-6 h-6 rounded-full bg-yellow-100 text-yellow-600 flex items-center justify-center text-xs"><i class="fas fa-id-card"></i></div>
+                        <span class="text-sm font-medium text-gray-800">实名认证</span>
+                    </div>
+
+
+                    <!-- 已经实名 <div class="flex items-center gap-2">
+                        <span class="text-[10px] text-gray-400">已认证</span>
+                        <i class="fas fa-check-circle text-xs text-green-500"></i>
+                    </div> -->
+
+                    <!-- 未实名认证 <div class="flex items-center gap-2">
+                        <span class="text-[10px] text-gray-400">未实名认证</span>
+                        <i class="fas fa-exclamation-circle text-xs text-red-500"></i>
+                    </div> -->
+
+                   <i class="fas fa-chevron-right text-xs text-gray-300"></i>
+
+
+                </div>
+            </div>
+            
+            <div class="text-center py-2">
+                <button class="text-xs text-gray-400 font-medium active:text-gray-600">退出当前账号</button>
+            </div>
+
+        <!-- 下面是按钮备用，我已经隐藏 
+         
+        <div class="grid grid-cols-4 gap-2 pb-6 px-2">
+            <div onclick="showToast('实名认证引导')" class="flex flex-col items-center justify-center gap-1.5 cursor-pointer active:opacity-60">
+                <div class="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center text-brand-gold border border-gray-100">
+                    <i class="fas fa-user-check text-lg"></i>
+                </div>
+                <span class="text-xs text-gray-500">实名认证</span>
+            </div>
+            <div onclick="showToast('账单明细引导')" class="flex flex-col items-center justify-center gap-1.5 cursor-pointer active:opacity-60">
+                <div class="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center text-brand-wine border border-gray-100">
+                    <i class="fas fa-receipt text-lg"></i>
+                </div>
+                <span class="text-xs text-gray-500">账单明细</span>
+            </div>
+            <div onclick="showToast('扶持政策引导')" class="flex flex-col items-center justify-center gap-1.5 cursor-pointer active:opacity-60">
+                <div class="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center text-[#4B6BFB] border border-gray-100">
+                    <i class="fas fa-book-reader text-lg"></i>
+                </div>
+                <span class="text-xs text-gray-500">扶持政策</span>
+            </div>
+            <div onclick="showToast('每日签到')" class="flex flex-col items-center justify-center gap-1.5 cursor-pointer active:opacity-60">
+                <div class="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center text-brand-red border border-gray-100">
+                    <i class="fas fa-calendar-check text-lg"></i>
+                </div>
+                <span class="text-xs text-gray-500">每日签到</span>
+            </div>
+        </div> -->
+        
+        </div>
+
+    </main>
+
+    <nav class="fixed bottom-0 left-0 w-full bg-white/90 backdrop-blur-lg border-t border-gray-100 z-50 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(0,0,0,0.02)]">
+        <div class="grid grid-cols-4 h-14">
+            <div class="flex flex-col items-center justify-center gap-1 cursor-pointer group" onclick="switchTab(0)">
+                <i class="far fa-comment-dots text-xl text-gray-400 group-active:scale-90 transition-transform"></i>
+                <span class="text-[10px] text-gray-400">对话</span>
+            </div>
+            <div class="flex flex-col items-center justify-center gap-1 cursor-pointer group" onclick="switchTab(1)">
+                <i class="far fa-address-book text-xl text-gray-400 group-active:scale-90 transition-transform"></i>
+                <span class="text-[10px] text-gray-400">通讯录</span>
+            </div>
+            <div class="flex flex-col items-center justify-center gap-1 cursor-pointer group" onclick="switchTab(2)">
+                <i class="fas fa-users text-xl text-gray-400 group-active:scale-90 transition-transform"></i>
+                <span class="text-[10px] text-gray-400">团队</span>
+            </div>
+            <div class="flex flex-col items-center justify-center gap-1 cursor-pointer group" onclick="switchTab(3)">
+                <div class="relative">
+                    <i class="fas fa-user text-xl text-brand-red group-active:scale-90 transition-transform drop-shadow-sm"></i>
+                    <span class="absolute -top-1 -right-1 w-1.5 h-1.5 bg-red-500 rounded-full border border-white"></span>
+                </div>
+                <span class="text-[10px] font-bold text-gray-800">我的</span>
+            </div>
+        </div>
+    </nav>
+
+    <script>
+        // === 1. 资产隐私模式 (小眼睛) ===
+        let isEyeOpen = true;
+        function toggleEye(e) {
+            e.stopPropagation(); // 阻止冒泡防止折叠
+            isEyeOpen = !isEyeOpen;
+            const icon = document.getElementById('eyeIcon');
+            const vals = document.querySelectorAll('.asset-val');
+            
+            if(isEyeOpen) {
+                icon.className = "fas fa-eye text-xs text-white/40";
+                vals.forEach(el => {
+                    el.innerText = el.getAttribute('data-val');
+                    el.classList.remove('translate-y-1');
+                });
+            } else {
+                icon.className = "fas fa-eye-slash text-xs text-white/40";
+                vals.forEach(el => {
+                    el.innerText = "****";
+                    el.classList.add('translate-y-1'); // 微调星号位置
+                });
+            }
+        }
+
+        // === 2. 钱包折叠逻辑 ===
+        let isWalletOpen = true;
+        function toggleWallet() {
+            const content = document.getElementById('walletContent');
+            const chevron = document.getElementById('walletChevron');
+            
+            if(isWalletOpen) {
+                content.classList.add('collapsed');
+                chevron.style.transform = 'rotate(-90deg)';
+            } else {
+                content.classList.remove('collapsed');
+                chevron.style.transform = 'rotate(0deg)';
+            }
+            isWalletOpen = !isWalletOpen;
+        }
+
+        // === 3. 复制功能 ===
+        function copyText(text) {
+            // 模拟复制
+            const el = event.currentTarget;
+            const originalColor = el.style.color;
+            el.style.color = "#4ade80"; // 变绿提示
+            setTimeout(() => { el.style.color = originalColor; }, 1000);
+            alert("已复制 UID: " + text);
+        }
+
+        // === 4. 模拟导航点击 ===
+        function onNavClick(name) {
+            // 简单的点击反馈动画
+            alert("跳转至: " + name + " 页面");
+        }
+
+        function switchTab(index) {
+            // 底部导航切换模拟
+            if(index !== 3) {
+                alert("这是单页演示，请将此代码集成到完整版中以实现Tab切换。");
+            }
+        }
+    </script>
+</body>
+</html>

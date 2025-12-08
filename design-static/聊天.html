@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>对话详情</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            red: '#bd3c44',
+                            darkRed: '#c52e37',
+                            black: '#1F1F1F',
+                            gold: '#D4B06A',
+                            bg: '#F5F7FA',
+                            chatSelf: '#EB3C31', // 自己发的消息背景
+                            chatOther: '#FFFFFF', // 别人发的消息背景
+                        }
+                    },
+                    boxShadow: {
+                        'msg': '0 2px 8px rgba(0,0,0,0.05)',
+                        'input': '0 -2px 10px rgba(0,0,0,0.02)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F5F7FA;
+            font-family: -apple-system, "SF Pro Text", Helvetica, Arial, sans-serif;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 头部背景 */
+        .header-bg {
+            background: linear-gradient(160deg, #bd3c44 0%, #bd3c44 100%);
+            box-shadow: 0 4px 15px rgba(235, 60, 49, 0.2);
+        }
+
+        /* 聊天气泡小三角 */
+        .bubble-left::before {
+            content: ''; position: absolute; top: 12px; left: -6px;
+            width: 0; height: 0;
+            border-top: 6px solid transparent;
+            border-bottom: 6px solid transparent;
+            border-right: 6px solid white;
+        }
+        .bubble-right::before {
+            content: ''; position: absolute; top: 12px; right: -6px;
+            width: 0; height: 0;
+            border-top: 6px solid transparent;
+            border-bottom: 6px solid transparent;
+            border-left: 6px solid #b9434a;
+        }
+
+        /* 转账气泡样式 */
+        .transfer-bubble {
+            background: #FA9D3B; /* 橙色转账 */
+            color: white;
+            width: 220px;
+        }
+        .transfer-bubble::before { border-left-color: #FA9D3B !important; }
+
+        /* 隐藏滚动条 */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        
+        .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+        .safe-top { padding-top: max(12px, env(safe-area-inset-top)); }
+    </style>
+</head>
+<body>
+
+    <header class="header-bg text-white z-50 shrink-0 safe-top">
+        <div class="px-4 py-3 flex justify-between items-center">
+            <button onclick="history.back()" class="w-8 h-8 flex items-center justify-center bg-white/10 rounded-full backdrop-blur active:bg-white/20">
+                <i class="fas fa-chevron-left"></i>
+            </button>
+            <div class="text-center">
+                <h1 class="font-bold text-base">王金主 (上级)</h1>
+                <p class="text-[10px] opacity-80 flex items-center justify-center gap-1">
+                    <span class="w-1.5 h-1.5 bg-green-400 rounded-full"></span> 在线
+                </p>
+            </div>
+            <button class="w-8 h-8 flex items-center justify-center bg-white/10 rounded-full backdrop-blur active:bg-white/20">
+                <i class="fas fa-ellipsis-h"></i>
+            </button>
+        </div>
+    </header>
+
+    <main id="chatContainer" class="flex-1 overflow-y-auto px-4 py-4 space-y-5 no-scrollbar bg-[#F5F7FA]">
+        
+        <div class="text-center">
+            <span class="text-[10px] text-gray-400 bg-gray-200/50 px-2 py-0.5 rounded">昨天 14:23</span>
+        </div>
+
+        <div class="flex items-start gap-3">
+            <img src="https://i.pravatar.cc/150?img=11" class="w-10 h-10 rounded-lg border border-gray-200 shadow-sm shrink-0">
+            <div class="bg-brand-chatOther text-gray-800 px-4 py-2.5 rounded-xl rounded-tl-none shadow-msg max-w-[75%] relative bubble-left text-sm leading-relaxed">
+                你好，关于昨天说的团队扶持政策，我已经发给你了，记得查看一下。
+            </div>
+        </div>
+
+        <div class="flex items-start justify-end gap-3">
+            <div class="bg-brand-chatSelf text-white px-4 py-2.5 rounded-xl rounded-tr-none shadow-float max-w-[75%] relative bubble-right text-sm leading-relaxed">
+                收到，我现在就去看看，谢谢老大！🙏
+            </div>
+            <img src="https://i.pravatar.cc/150?img=68" class="w-10 h-10 rounded-lg border border-gray-200 shadow-sm shrink-0">
+        </div>
+
+        <div class="text-center">
+            <span class="text-[10px] text-gray-400 bg-gray-200/50 px-2 py-0.5 rounded">15:05</span>
+        </div>
+
+        <div class="flex items-start gap-3">
+            <img src="https://i.pravatar.cc/150?img=11" class="w-10 h-10 rounded-lg border border-gray-200 shadow-sm shrink-0">
+            <div>
+                <div class="bg-[#FA9D3B] text-white rounded-xl shadow-md w-60 overflow-hidden relative">
+                    <div class="p-3 flex items-center gap-3">
+                        <div class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center border-2 border-white/30">
+                            <i class="fas fa-coins text-xl"></i>
+                        </div>
+                        <div>
+                            <div class="text-base font-bold">¥ 8,880.00</div>
+                            <div class="text-xs opacity-90">会员补贴转账</div>
+                        </div>
+                    </div>
+                    <div class="bg-white/10 py-1.5 px-3 text-[10px] text-white/80">
+                        爱国心·会员专属补贴
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex items-start justify-end gap-3">
+            <div class="bg-brand-chatSelf text-white px-4 py-2.5 rounded-xl rounded-tr-none shadow-float min-w-[100px] relative bubble-right flex items-center justify-end gap-2 cursor-pointer active:opacity-80">
+                <span class="text-xs">12"</span>
+                <i class="fas fa-rss transform rotate-90 text-sm"></i>
+            </div>
+            <img src="https://i.pravatar.cc/150?img=68" class="w-10 h-10 rounded-lg border border-gray-200 shadow-sm shrink-0">
+        </div>
+
+    </main>
+
+    <footer class="bg-[#F7F7F7] border-t border-gray-200 z-50 shrink-0 safe-bottom">
+        <div class="px-3 py-2 flex items-end gap-2">
+            <button class="w-9 h-9 rounded-full flex items-center justify-center text-gray-600 active:bg-gray-200 mb-0.5">
+                <i class="far fa-dot-circle text-2xl"></i> </button>
+            
+            <div class="flex-1 bg-white rounded-xl min-h-[40px] px-3 py-2 shadow-sm border border-gray-200">
+                <textarea id="msgInput" rows="1" class="w-full bg-transparent outline-none text-sm text-gray-800 resize-none max-h-24 pt-0.5" placeholder="发送消息..."></textarea>
+            </div>
+
+            <button class="w-9 h-9 rounded-full flex items-center justify-center text-gray-600 active:bg-gray-200 mb-0.5">
+                <i class="far fa-smile text-2xl"></i>
+            </button>
+            
+            <button onclick="toggleMorePanel()" id="plusBtn" class="w-9 h-9 rounded-full bg-brand-red flex items-center justify-center text-white shadow-md active:scale-90 transition-transform mb-0.5">
+                <i class="fas fa-plus text-lg"></i>
+            </button>
+            
+            <button id="sendBtn" onclick="sendMsg()" class="hidden h-9 px-4 bg-brand-red text-white text-sm font-bold rounded-lg shadow-md active:scale-95 mb-0.5">发送</button>
+        </div>
+
+        <div id="morePanel" class="hidden h-0 transition-all duration-300 bg-[#F7F7F7] border-t border-gray-200 overflow-hidden">
+            <div class="grid grid-cols-4 gap-4 p-6">
+                <div class="flex flex-col items-center gap-2 cursor-pointer active:opacity-70">
+                    <div class="w-14 h-14 bg-white rounded-2xl flex items-center justify-center text-gray-500 shadow-sm border border-gray-100">
+                        <i class="far fa-image text-2xl"></i>
+                    </div>
+                    <span class="text-xs text-gray-500">相册</span>
+                </div>
+                <div class="flex flex-col items-center gap-2 cursor-pointer active:opacity-70">
+                    <div class="w-14 h-14 bg-white rounded-2xl flex items-center justify-center text-gray-500 shadow-sm border border-gray-100">
+                        <i class="fas fa-camera text-xl"></i>
+                    </div>
+                    <span class="text-xs text-gray-500">拍摄</span>
+                </div>
+                <div class="flex flex-col items-center gap-2 cursor-pointer active:opacity-70">
+                    <div class="w-14 h-14 bg-white rounded-2xl flex items-center justify-center text-brand-red shadow-sm border border-gray-100">
+                        <i class="fas fa-paper-plane text-xl"></i>
+                    </div>
+                    <span class="text-xs text-gray-500">转账</span>
+                </div>
+                <div class="flex flex-col items-center gap-2 cursor-pointer active:opacity-70">
+                    <div class="w-14 h-14 bg-white rounded-2xl flex items-center justify-center text-orange-500 shadow-sm border border-gray-100">
+                        <i class="fas fa-envelope text-xl"></i>
+                    </div>
+                    <span class="text-xs text-gray-500">红包</span>
+                </div>
+                <div class="flex flex-col items-center gap-2 cursor-pointer active:opacity-70">
+                    <div class="w-14 h-14 bg-white rounded-2xl flex items-center justify-center text-brand-gold shadow-sm border border-gray-100">
+                        <i class="fas fa-user-plus text-xl"></i>
+                    </div>
+                    <span class="text-xs text-gray-500">邀请</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        const chatContainer = document.getElementById('chatContainer');
+        const input = document.getElementById('msgInput');
+        const morePanel = document.getElementById('morePanel');
+        const plusBtn = document.getElementById('plusBtn');
+        const sendBtn = document.getElementById('sendBtn');
+        let isPanelOpen = false;
+
+        // 1. 自动滚动到底部
+        function scrollToBottom() {
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+        window.onload = scrollToBottom;
+
+        // 2. 输入框监听 (控制发送按钮显示)
+        input.addEventListener('input', function() {
+            if (this.value.trim().length > 0) {
+                plusBtn.classList.add('hidden');
+                sendBtn.classList.remove('hidden');
+            } else {
+                plusBtn.classList.remove('hidden');
+                sendBtn.classList.add('hidden');
+            }
+            // 自动高度
+            this.style.height = 'auto';
+            this.style.height = (this.scrollHeight) + 'px';
+        });
+
+        // 3. 更多面板开关
+        function toggleMorePanel() {
+            if (isPanelOpen) {
+                morePanel.style.height = '0px';
+                morePanel.classList.add('hidden');
+            } else {
+                morePanel.classList.remove('hidden');
+                setTimeout(() => { morePanel.style.height = '240px'; }, 10); // 延时让动画生效
+                scrollToBottom();
+            }
+            isPanelOpen = !isPanelOpen;
+        }
+
+        // 4. 发送消息逻辑
+        function sendMsg() {
+            const text = input.value.trim();
+            if (!text) return;
+
+            // 生成消息 HTML
+            const msgHTML = `
+                <div class="flex items-start justify-end gap-3 animate-[fadeUp_0.3s_ease-out]">
+                    <div class="bg-brand-chatSelf text-white px-4 py-2.5 rounded-xl rounded-tr-none shadow-float max-w-[75%] relative bubble-right text-sm leading-relaxed">
+                        ${text}
+                    </div>
+                    <img src="https://i.pravatar.cc/150?img=68" class="w-10 h-10 rounded-lg border border-gray-200 shadow-sm shrink-0">
+                </div>
+            `;
+            
+            chatContainer.insertAdjacentHTML('beforeend', msgHTML);
+            
+            // 重置输入框
+            input.value = '';
+            input.style.height = 'auto';
+            plusBtn.classList.remove('hidden');
+            sendBtn.classList.add('hidden');
+            
+            // 关闭面板并滚动
+            if (isPanelOpen) toggleMorePanel();
+            scrollToBottom();
+
+            // 模拟回复
+            setTimeout(() => {
+                receiveMsg();
+            }, 1000);
+        }
+
+        // 模拟接收消息
+        function receiveMsg() {
+            const replyHTML = `
+                <div class="flex items-start gap-3 animate-[fadeUp_0.3s_ease-out]">
+                    <img src="https://i.pravatar.cc/150?img=11" class="w-10 h-10 rounded-lg border border-gray-200 shadow-sm shrink-0">
+                    <div class="bg-brand-chatOther text-gray-800 px-4 py-2.5 rounded-xl rounded-tl-none shadow-msg max-w-[75%] relative bubble-left text-sm leading-relaxed">
+                        好的，收到！
+                    </div>
+                </div>
+            `;
+            chatContainer.insertAdjacentHTML('beforeend', replyHTML);
+            scrollToBottom();
+        }
+    </script>
+</body>
+</html>

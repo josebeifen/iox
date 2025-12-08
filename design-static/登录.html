@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>登录 - 爱国心</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            wine: '#b43340',      // 核心主色：胭脂红
+                            brown: '#3E2B26',     // 深栗棕
+                            gold: '#D4B06A',      // 香槟金
+                            bg: '#F5F7FA',        // 冷灰底
+                            textMain: '#1A1A1A',  // 深灰主文
+                            textSub: '#999999',   // 浅灰文字
+                            input: '#FFFFFF',     // 输入框背景
+                        }
+                    },
+                    boxShadow: {
+                        'card': '0 8px 30px rgba(0, 0, 0, 0.08)',
+                        'float': '0 14px 35px -10px rgba(180, 51, 64, 0.35)',
+                        'input': '0 1px 3px rgba(0,0,0,0.06)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F5F7FA;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            width: 100vw;
+            height: 100vh;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 背景流光（登录区） 
+        .bg-wrapper {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(to bottom, #FFFFFF 0%, #F2F4F7 100%);
+            z-index: 0;
+            overflow: hidden;
+        }*/
+
+        /* .bg-wrapper {
+            position: absolute; 
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: url('beijing-denglu-bai.jpg') no-repeat center center;
+            background-size: cover;
+            z-index: 0;
+            overflow: hidden;
+        } */
+
+        .bg-wrapper {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw;
+            height: 100dvh;  /* 核心：真实可视高度 */
+            background: url('beijing-denglu-bai.jpg') center top / cover no-repeat;
+            padding-top: env(safe-area-inset-top);       /* 自动避开刘海 */
+            padding-bottom: env(safe-area-inset-bottom); /* 自动避开底部条 */
+            z-index: 0;
+        }
+
+        /* 不保留任何 Safe Area（更沉浸）.bg-wrapper {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100dvh;
+            background: url('beijing-denglu-bai.jpg') center top / cover no-repeat;
+            z-index: 0;
+        } */
+        
+        .orb {
+            position: absolute; border-radius: 50%;
+            background: rgba(180, 51, 64, 0.03);
+            border: 1px solid rgba(180, 51, 64, 0.05);
+        }
+
+        .main-container {
+            flex: 1; display: flex; flex-direction: column; justify-content: center;
+            overflow-y: auto; padding-bottom: max(20px, env(safe-area-inset-bottom));
+        }
+
+        .input-group { transition: all 0.25s ease; border: 1px solid #E5E7EB; }
+        .input-group:focus-within { 
+            border-color: #b43340; background-color: #fff;
+            box-shadow: 0 0 0 3px rgba(180, 51, 64, 0.08); 
+        }
+        .input-group:focus-within i { color: #b43340; }
+
+        .checkbox-wrapper input:checked + div { background-color: #b43340; border-color: #b43340; }
+        .checkbox-wrapper input:checked + div::after {
+            content: ''; position: absolute; left: 4px; top: 1px; width: 4px; height: 8px;
+            border: solid white; border-width: 0 2px 2px 0; transform: rotate(45deg);
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 40;
+            display: none; opacity: 0; transition: opacity 0.3s; backdrop-filter: blur(2px);
+        }
+        .modal-overlay.active { display: block; opacity: 1; }
+        .modal-sheet {
+            position: fixed; bottom: 0; left: 0; width: 100%;
+            background: white; border-top-left-radius: 24px; border-top-right-radius: 24px;
+            z-index: 50; transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+            max-height: 85vh; display: flex; flex-direction: column;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        .modal-sheet.active { transform: translateY(0); }
+
+        /* 开屏广告：使用 */
+    /* ⚠ 修复 iPhone 全型号高度 */
+        #splash-screen {
+            position: fixed;
+            width: 100vw;
+            height: 100dvh;   /* 关键：兼容 iPhone 15/16/17 / Safari / App WebView */
+            inset: 0;
+            z-index: 9999;
+            overflow: hidden;
+            background: #000;
+            padding-top: env(safe-area-inset-top);    /* 自动避开刘海 */
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+
+        /* 背景图适配所有手机比例：保证顶部不被裁掉 */
+        #splash-screen img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center top;  /* 确保顶部完整展示 */
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+        }
+
+        #splash-screen img.active {
+            opacity: 1;
+        }
+
+        /* 跳过按钮兼容安全区域 */
+        .skip-btn {
+            position: absolute;
+            top: calc(20px + env(safe-area-inset-top));  /* 刘海增加高度 */
+            right: 20px;
+            background: rgba(255,255,255,0.75);
+            backdrop-filter: blur(6px);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            color: #8A1016;
+            border: 1px solid rgba(214,164,72,0.7);
+            z-index: 10000;
+        }
+
+
+        .skip-btn span {
+            font-variant-numeric: tabular-nums;
+        }
+
+        @media (min-width: 768px) {
+            .skip-btn { padding: 5px 16px; font-size: 13px; }
+        }
+
+                /* 爱国心 标题 3D 效果 */
+        .agx-title-3d {
+            font-family: "Alimama ShuHeiTi", "阿里妈妈数黑体", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            font-size: 2.4rem;              /* 约等于 text-4xl，可按需要微调 */
+            letter-spacing: 0.18em;         /* 拉开字间距，有“国牌”感觉 */
+            color: #b43340;                 /* 底色偏米白，像漆在金属上 */
+            text-align: center;
+
+            /* 立体文字 + 压纹阴影 */
+            text-shadow:
+                0 1px 0 #E3C18A,
+                0 2px 0 #f7ce8b,
+                0 2px 1px rgba(0,0,0,0.35),
+                0 0 18px rgba(241, 215, 162, 0.75); /* 微微发光的金色 */
+
+            /* 轻微透视感 */
+            transform: translateY(2px);
+        }
+
+        /* 小屏适配 */
+        @media (max-width: 360px) {
+            .agx-title-3d {
+                font-size: 2rem;
+                letter-spacing: 0.14em;
+            }
+        }
+
+
+    </style>
+</head>
+<body class="relative">
+
+    <!-- 开屏广告：使用本地 作为背景 -->
+ <div id="splash-screen" class="flex items-center justify-center">
+
+    <!-- 跳过按钮 -->
+    <button class="skip-btn" onclick="closeSplash()">
+        跳过 <span id="timer">6</span>s
+    </button>
+
+    <!-- 开屏图 1（3秒） -->
+    <img id="splash1" src="kaiping.jpg" class="active" alt="Welcome">
+
+    <!-- 开屏图 2（3秒） -->
+    <img id="splash2" src="kaiping2.jpg" alt="Welcome2">
+
+    <!-- 爱国心 Logo -->
+    <div class="absolute bottom-10 left-0 w-full text-center pb-safe">
+        <div class="inline-flex items-center gap-2 bg-white/85 backdrop-blur px-5 py-2.5 rounded-full shadow-card">
+            <i class="fas fa-heart text-brand-wine text-sm"></i>
+            <span class="text-xs sm:text-sm font-bold text-brand-textMain tracking-[0.3em]">爱国心</span>
+        </div>
+    </div>
+</div>
+
+    <!-- 背景流光 -->
+    <div class="bg-wrapper">
+        <div class="orb w-96 h-96 -top-20 -right-20"></div>
+        <div class="orb w-64 h-64 bottom-20 -left-10"></div>
+    </div>
+
+    <div class="main-container relative z-10 px-6 no-scrollbar">
+        
+    <!-- 顶部 LOGO + 标语 -->
+    <div class="text-center mb-8 shrink-0">
+        <!-- LOGO 容器（保持你的圆角 + 阴影） -->
+        <div class="w-24 h-24 bg-white/10 rounded-2xl mx-auto flex items-center justify-center 
+                    shadow-float mb-4">
+            <!-- LOGO 图片（自动等比例缩放） -->
+            <img src="xin.png" alt="logo" class="w-24 h-24 object-contain">
+        </div>
+
+    <!-- <h1 class="agx-title-3d mt-2 mb-1">
+        爱国心
+    </h1> -->
+        <!-- <p class="text-xs text-white mt-1 tracking-wide">
+            <span class="mr-1">汇 聚 力 量</span>·<span class="ml-1">共 享 繁 荣</span>
+        </p> -->
+    </div>
+
+        <!-- 登录卡片 -->
+        <div class="bg-white/20 backdrop-blur-sm rounded-3xl shadow-card p-6 border border-white/30 w-full max-w-sm mx-auto">
+            <h2 class="text-lg font-bold text-brand-textMain mb-6 flex items-center gap-2">
+                <span class="w-1 h-4 bg-brand-wine rounded-full"></span>
+                <span>账号登录</span>
+                <span class="ml-auto text-[11px] text-brand-textSub hidden sm:inline">安全加密 · 保护隐私</span>
+            </h2>
+            
+            <form class="space-y-5" onsubmit="return false;">
+                
+                <!-- 账号 -->
+                <div class="input-group bg-white rounded-xl flex items-center px-4 py-3.5 shadow-input">
+                    <div class="w-7 text-center text-gray-400 border-r border-gray-200 mr-3 pr-2 transition-colors">
+                        <i class="fas fa-mobile-alt text-lg"></i>
+                    </div>
+                    <input type="tel" id="phone" maxlength="11" class="flex-1 bg-transparent outline-none text-base text-brand-textMain placeholder-gray-400 font-medium" placeholder="请输入账号手机号码">
+                </div>
+
+                <!-- 密码 -->
+                <div class="input-group bg-white rounded-xl flex items-center px-4 py-3.5 shadow-input">
+                    <div class="w-7 text-center text-gray-400 border-r border-gray-200 mr-3 pr-2 transition-colors">
+                        <i class="fas fa-lock text-base"></i>
+                    </div>
+                    <input type="password" id="pwd" class="flex-1 bg-transparent outline-none text-base text-brand-textMain placeholder-gray-400 font-medium" placeholder="请输入密码">
+                    <i class="fas fa-eye-slash text-gray-300 ml-2 cursor-pointer p-2 text-sm" onclick="togglePwd()"></i>
+                </div>
+
+                <!-- 记住账号 / 忘记密码 -->
+                <div class="flex justify-between items-center pt-1 px-1 text-xs">
+                    <label class="checkbox-wrapper relative flex items-center cursor-pointer select-none">
+                        <input type="checkbox" id="rememberMe" class="hidden" checked>
+                        <div class="w-4 h-4 border border-gray-300 rounded mr-2 relative transition-colors flex-shrink-0 bg-white"></div>
+                        <span class="text-brand-textSub">记住账号</span>
+                    </label>
+                    <button type="button" class="text-brand-wine font-medium active:opacity-80">
+                        忘记密码?
+                    </button>
+                </div>
+
+                <!-- 登录按钮（优化阴影和按压态） -->
+                <button type="button" onclick="handleLogin()" 
+                        class="w-full bg-gradient-to-r from-brand-wine to-[#d64b56] text-white font-bold py-3.5 rounded-2xl shadow-float active:scale-[0.98] transition-all text-[17px] mt-3 tracking-wide flex items-center justify-center gap-2">
+                    <i class="fas fa-shield-alt text-sm opacity-90"></i>
+                    <span>立即登录</span>
+                </button>
+            </form>
+        </div>
+
+        <!-- 注册按钮：做成轻量次级按钮 -->
+        <div class="text-center mt-6 shrink-0">
+            <button type="button" 
+                    class="inline-flex items-center justify-center gap-1 border border-brand-wine/40 text-brand-wine px-5 py-2.5 rounded-full text-xs sm:text-sm font-medium bg-white/30 backdrop-blur shadow-sm active:scale-[0.98]">
+                还没有账号? 
+                <span class="font-bold ml-1">立即注册</span>
+                <i class="fas fa-chevron-right text-[10px]"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- 协议弹窗层（保留，可后续启用） -->
+    <div id="modalOverlay" class="modal-overlay" onclick="closeModal()"></div>
+
+    <div id="toast" class="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-black/80 text-white px-5 py-3 rounded-xl text-sm z-[200] hidden shadow-lg">
+        提示信息
+    </div>
+
+    <script>
+        // === 开屏广告逻辑 ===
+        let totalTime = 3; // 总共 6 秒（两张图）
+    let timerEl = document.getElementById("timer");
+    let splash1 = document.getElementById("splash1");
+    let splash2 = document.getElementById("splash2");
+
+    let interval = setInterval(() => {
+        totalTime--;
+        timerEl.innerText = totalTime;
+
+        // 切换图片：3 秒后切换至第二张
+        if (totalTime === 3) {
+            splash1.classList.remove("active");
+            splash2.classList.add("active");
+        }
+
+        // 倒计时结束自动关闭
+        if (totalTime <= 0) {
+            closeSplash();
+        }
+    }, 1000);
+
+
+    function closeSplash() {
+        clearInterval(interval);
+        const splash = document.getElementById("splash-screen");
+        splash.style.opacity = "0";
+        splash.style.transition = "opacity 0.6s ease";
+        setTimeout(() => splash.remove(), 600);
+    }
+
+        window.onload = startSplash;
+
+        // === 登录页逻辑 ===
+        function togglePwd() {
+            const input = document.getElementById('pwd');
+            const icon = event.target;
+            if (input.type === "password") {
+                input.type = "text";
+                icon.classList.replace('fa-eye-slash', 'fa-eye');
+                icon.classList.add('text-brand-wine');
+            } else {
+                input.type = "password";
+                icon.classList.replace('fa-eye', 'fa-eye-slash');
+                icon.classList.remove('text-brand-wine');
+            }
+        }
+
+        const overlay = document.getElementById('modalOverlay');
+        function openModal(e, type) {
+            e.preventDefault(); e.stopPropagation();
+            overlay.classList.add('active');
+        }
+        function closeModal() {
+            overlay.classList.remove('active');
+        }
+
+        function handleLogin() {
+            const phone = document.getElementById('phone').value.trim();
+            const pwd = document.getElementById('pwd').value.trim();
+
+            if (!phone || !pwd) {
+                showToast('请输入账号和密码');
+                return;
+            }
+
+            const btn = document.querySelector('button[onclick="handleLogin()"]');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-circle-notch fa-spin text-sm"></i><span>登录中...</span>';
+            btn.disabled = true;
+            btn.classList.add('opacity-80');
+
+            setTimeout(() => {
+                showToast('登录成功');
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                btn.classList.remove('opacity-80');
+            }, 1500);
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.classList.remove('hidden');
+            setTimeout(() => t.classList.add('hidden'), 1800);
+        }
+    </script>
+</body>
+</html>

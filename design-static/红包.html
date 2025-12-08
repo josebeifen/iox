@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>领取红包</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* 引入之前的字体和基础设置 */
+        @font-face {
+            font-family: 'DIN-Bold';
+            src: local("DIN Alternate"), local("Helvetica Neue Bold");
+        }
+        .font-din { font-family: 'DIN-Bold', sans-serif; }
+
+        /* 红包容器动画 */
+        .modal-scale-in { animation: scaleIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        @keyframes scaleIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        /* 开红包按钮旋转动画 */
+        .coin-spin { animation: spinY 1s infinite linear; }
+        @keyframes spinY { 0% { transform: rotateY(0deg); } 100% { transform: rotateY(360deg); } }
+
+        /* 红包弧线背景 */
+        .hongbao-curve {
+            position: absolute; width: 150%; height: 100%;
+            background: #CF2414; /* 朱砂红 */
+            border-radius: 50%;
+            top: -60%; left: -25%;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            z-index: 10;
+        }
+        
+        /* 祥云纹理 */
+        .cloud-pattern {
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%239e1a0d' fill-opacity='0.1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        }
+    </style>
+</head>
+<body class="bg-gray-800">
+
+    <div class="p-10 text-center">
+        <button onclick="openRedPacketModal()" class="px-6 py-3 bg-[#FA9D3B] text-white rounded-lg font-bold shadow-lg">
+            模拟点击聊天中的红包
+        </button>
+    </div>
+
+    <div id="hongbaoModal" class="fixed inset-0 z-[100] hidden flex items-center justify-center">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm transition-opacity" onclick="closeRedPacket()"></div>
+
+        <div id="packetCard" class="relative w-[320px] h-[480px] bg-[#B01F12] rounded-2xl overflow-hidden shadow-2xl modal-scale-in cloud-pattern">
+            
+            <div id="state-closed" class="absolute inset-0 flex flex-col items-center transition-opacity duration-500">
+                
+                <div class="hongbao-curve flex flex-col items-center justify-end pb-16">
+                    <div class="flex flex-col items-center gap-2 relative z-20 translate-y-10">
+                        <div class="w-12 h-12 rounded-full p-0.5 bg-[#F2D083]">
+                            <img src="https://i.pravatar.cc/150?img=11" class="w-full h-full rounded-full border-2 border-[#CF2414]">
+                        </div>
+                        <div class="text-[#F2D083] font-bold text-base">王金主的红包</div>
+                        <div class="text-white/80 text-sm tracking-wide mt-1">恭喜发财，大吉大利</div>
+                    </div>
+                </div>
+
+                <div class="absolute bottom-10 text-[#F2D083]/30 text-6xl opacity-50">
+                    <i class="fab fa-alipay"></i> </div>
+                
+                <div class="absolute bottom-4 text-white/40 text-[10px]">
+                    爱国心 · 资金安全保障中
+                </div>
+
+                <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-30 mt-16">
+                    <button onclick="openMoney()" id="openBtn" class="w-24 h-24 rounded-full bg-[#F2D083] border-4 border-[#FDF3DC] shadow-[0_8px_20px_rgba(0,0,0,0.3)] flex items-center justify-center active:scale-95 transition-transform group">
+                        <span class="text-[#CF2414] font-bold text-4xl font-serif group-hover:scale-110 transition-transform">開</span>
+                    </button>
+                </div>
+                
+                <div onclick="closeRedPacket()" class="absolute top-4 left-4 text-white/50 text-xl cursor-pointer p-2 z-50">
+                    <i class="fas fa-times"></i>
+                </div>
+            </div>
+
+            <div id="state-opened" class="absolute inset-0 bg-[#F5F5F5] hidden flex-col items-center pt-20">
+                <div class="absolute top-0 w-full h-16 bg-[#CF2414] rounded-b-[50%] scale-x-150"></div>
+                
+                <div onclick="closeRedPacket()" class="absolute top-4 left-4 text-white/80 text-xl cursor-pointer p-2 z-50">
+                    <i class="fas fa-times"></i>
+                </div>
+
+                <div class="relative z-10 flex flex-col items-center w-full px-6">
+                    
+                    <div class="flex items-center gap-2 mb-2">
+                        <img src="https://i.pravatar.cc/150?img=11" class="w-6 h-6 rounded-full">
+                        <span class="text-gray-500 text-xs font-bold">王金主的红包</span>
+                    </div>
+                    <div class="text-gray-400 text-xs mb-8">恭喜发财，大吉大利</div>
+
+                    <div class="text-brand-gold text-5xl font-bold font-din text-[#CF2414] mb-2 flex items-baseline gap-1">
+                        88.88 <span class="text-base text-gray-800 font-normal">元</span>
+                    </div>
+
+                    <div class="text-[#D4B06A] text-xs font-medium mb-12 cursor-pointer">
+                        已存入余额，可直接提现 >
+                    </div>
+
+                    <div class="w-full border-t border-gray-200 pt-6">
+                        <div class="flex justify-between items-center text-xs text-gray-400 mb-2">
+                            <span>领取详情</span>
+                            <span>1/1个</span>
+                        </div>
+                        <div class="flex items-center justify-between py-2">
+                            <div class="flex items-center gap-2">
+                                <img src="https://i.pravatar.cc/150?img=68" class="w-8 h-8 rounded-full bg-gray-200">
+                                <div>
+                                    <div class="text-gray-800 font-bold text-sm">我</div>
+                                    <div class="text-gray-400 text-[10px]">14:25</div>
+                                </div>
+                            </div>
+                            <div class="text-gray-800 font-bold text-sm">88.88元</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="absolute bottom-4 text-blue-600 text-xs cursor-pointer">
+                    查看我的红包记录
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const modal = document.getElementById('hongbaoModal');
+        const stateClosed = document.getElementById('state-closed');
+        const stateOpened = document.getElementById('state-opened');
+        const openBtn = document.getElementById('openBtn');
+
+        // 打开弹窗
+        function openRedPacketModal() {
+            // 重置状态
+            stateClosed.classList.remove('hidden');
+            stateClosed.style.opacity = '1';
+            stateOpened.classList.add('hidden');
+            openBtn.classList.remove('coin-spin');
+            
+            modal.classList.remove('hidden');
+        }
+
+        // 关闭弹窗
+        function closeRedPacket() {
+            modal.classList.add('hidden');
+        }
+
+        // 点击“开”
+        function openMoney() {
+            // 1. 开始旋转动画
+            openBtn.classList.add('coin-spin');
+
+            // 2. 模拟网络请求延迟
+            setTimeout(() => {
+                // 3. 切换界面
+                stateClosed.style.opacity = '0';
+                
+                setTimeout(() => {
+                    stateClosed.classList.add('hidden');
+                    stateOpened.classList.remove('hidden');
+                    // 简单的入场动画
+                    stateOpened.classList.add('animate-[fadeIn_0.5s_ease-out]');
+                }, 300);
+                
+            }, 800); // 旋转 0.8秒后打开
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>签名测试</title>
+</head>
+<body>
+    <h1>SHA-1 签名测试</h1>
+    <div id="result"></div>
+    <script>
+        // 简单的 SHA-1 实现（测试用）
+        function sha1(message) {
+            function rotateLeft(n, s) {
+                return (n << s) | (n >>> (32 - s));
+            }
+            
+            function addUnsigned(x, y) {
+                const lsw = (x & 0xFFFF) + (y & 0xFFFF);
+                const msw = (x >> 16) + (y >> 16) + (lsw >> 16);
+                return (msw << 16) | (lsw & 0xFFFF);
+            }
+            
+            function sha1F(t, b, c, d) {
+                if (t < 20) return (b & c) | ((~b) & d);
+                if (t < 40) return b ^ c ^ d;
+                if (t < 60) return (b & c) | (b & d) | (c & d);
+                return b ^ c ^ d;
+            }
+            
+            function sha1K(t) {
+                return (t < 20) ? 0x5A827999 : (t < 40) ? 0x6ED9EBA1 : (t < 60) ? 0x8F1BBCDC : 0xCA62C1D6;
+            }
+            
+            const msg = unescape(encodeURIComponent(message));
+            const msgLength = msg.length;
+            const wordArray = [];
+            
+            for (let i = 0; i < msgLength - 3; i += 4) {
+                let j = msg.charCodeAt(i) << 24 | msg.charCodeAt(i + 1) << 16 | msg.charCodeAt(i + 2) << 8 | msg.charCodeAt(i + 3);
+                wordArray.push(j);
+            }
+            
+            let i;
+            switch (msgLength % 4) {
+                case 0: i = 0x080000000; break;
+                case 1: i = msg.charCodeAt(msgLength - 1) << 24 | 0x0800000; break;
+                case 2: i = msg.charCodeAt(msgLength - 2) << 24 | msg.charCodeAt(msgLength - 1) << 16 | 0x08000; break;
+                case 3: i = msg.charCodeAt(msgLength - 3) << 24 | msg.charCodeAt(msgLength - 2) << 16 | msg.charCodeAt(msgLength - 1) << 8 | 0x80; break;
+            }
+            wordArray.push(i);
+            
+            while ((wordArray.length % 16) !== 14) wordArray.push(0);
+            wordArray.push(msgLength >>> 29);
+            wordArray.push((msgLength << 3) & 0x0ffffffff);
+            
+            const H = [0x67452301, 0xEFCDAB89, 0x98BADCFE, 0x10325476, 0xC3D2E1F0];
+            
+            for (let blockStart = 0; blockStart < wordArray.length; blockStart += 16) {
+                const W = wordArray.slice(blockStart, blockStart + 16);
+                for (let i = 16; i <= 79; i++) {
+                    W[i] = rotateLeft(W[i - 3] ^ W[i - 8] ^ W[i - 14] ^ W[i - 16], 1);
+                }
+                
+                let A = H[0], B = H[1], C = H[2], D = H[3], E = H[4];
+                
+                for (let t = 0; t <= 79; t++) {
+                    const temp = addUnsigned(addUnsigned(addUnsigned(addUnsigned(rotateLeft(A, 5), sha1F(t, B, C, D)), E), W[t]), sha1K(t));
+                    E = D;
+                    D = C;
+                    C = rotateLeft(B, 30);
+                    B = A;
+                    A = temp;
+                }
+                
+                H[0] = addUnsigned(H[0], A);
+                H[1] = addUnsigned(H[1], B);
+                H[2] = addUnsigned(H[2], C);
+                H[3] = addUnsigned(H[3], D);
+                H[4] = addUnsigned(H[4], E);
+            }
+            
+            let hex = '';
+            for (let i = 0; i < H.length; i++) {
+                // 确保正确处理 32 位无符号整数
+                let h = H[i];
+                // JavaScript 的位运算会转换为 32 位有符号整数，需要转换回无符号
+                // 使用无符号右移来确保是正数
+                h = h >>> 0;
+                h = h.toString(16);
+                // 确保是 8 个十六进制字符（小写）
+                while (h.length < 8) {
+                    h = '0' + h;
+                }
+                hex += h;
+            }
+            return hex;
+        }
+        
+        // 测试
+        const appSecret = 'Zpzt0MoYRRiSKgJN';
+        const nonce = '1234567890abcdef';
+        const timestamp = '1234567890123';
+        const str = appSecret + nonce + timestamp;
+        const sig = sha1(str);
+        
+        document.getElementById('result').innerHTML = `
+            <p>appSecret: ${appSecret}</p>
+            <p>nonce: ${nonce}</p>
+            <p>timestamp: ${timestamp}</p>
+            <p>拼接字符串: ${str}</p>
+            <p>SHA1结果: ${sig}</p>
+            <p>预期结果: 31bd2a57453fab94dda24fad5dda11bfccd54c95</p>
+            <p>匹配: ${sig === '31bd2a57453fab94dda24fad5dda11bfccd54c95' ? '✅' : '❌'}</p>
+        `;
+        
+        console.log('SHA-1 测试:', {
+            input: str,
+            result: sig,
+            expected: '31bd2a57453fab94dda24fad5dda11bfccd54c95',
+            match: sig === '31bd2a57453fab94dda24fad5dda11bfccd54c95'
+        });
+    </script>
+</body>
+</html>
+

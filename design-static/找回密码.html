@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0, maximum-scale=1.0,
+                   user-scalable=no, viewport-fit=cover">
+    <title>找回密码 - 爱国心</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            wine: '#b43340',      // 核心主色：胭脂红
+                            bg: '#F5F7FA',        // 冷灰底
+                            textMain: '#1A1A1A',  // 深灰主文
+                            textSub: '#999999',   // 浅灰文字
+                            input: '#FFFFFF',     // 输入框背景
+                        }
+                    },
+                    boxShadow: {
+                        'float': '0 12px 30px -8px rgba(180, 51, 64, 0.25)',
+                        'input': '0 1px 2px rgba(0,0,0,0.03)'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #F5F7FA;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+                         Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            height: 100dvh;      /* 兼容 iOS/Safari 真实高度 */
+            width: 100vw;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* 背景图：找回密码专用 */
+        .bg-wrapper {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100dvh;
+            background: url('beijing-zhaohuimima-bai.jpg') center top / cover no-repeat;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(180, 51, 64, 0.02);
+            border: 1px solid rgba(180, 51, 64, 0.04);
+        }
+
+        .input-group {
+            transition: all 0.3s ease;
+            border: 1px solid #E5E7EB;
+        }
+        .input-group:focus-within {
+            border-color: #b43340;
+            background-color: #fff;
+            box-shadow: 0 0 0 3px rgba(180, 51, 64, 0.05);
+        }
+        .input-group:focus-within i {
+            color: #b43340;
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+
+        /* 顶 / 底安全区域 */
+        .safe-padding {
+            padding-top: max(12px, env(safe-area-inset-top));
+            padding-bottom: max(20px, env(safe-area-inset-bottom));
+        }
+
+        /* 爱国心 标题 3D 效果（跟注册页一致） */
+        .agx-title-3d {
+            font-family: "Alimama ShuHeiTi", "阿里妈妈数黑体",
+                         system-ui, -apple-system, BlinkMacSystemFont,
+                         "Segoe UI", sans-serif;
+            font-size: 2.4rem;
+            letter-spacing: 0.18em;
+            color: #b43340;
+            text-align: center;
+            text-shadow:
+                0 1px 0 #E3C18A,
+                0 2px 0 #f7ce8b,
+                0 2px 1px rgba(0,0,0,0.35),
+                0 0 18px rgba(241, 215, 162, 0.75);
+            transform: translateY(2px);
+        }
+        @media (max-width: 360px) {
+            .agx-title-3d {
+                font-size: 2rem;
+                letter-spacing: 0.14em;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 背景图 -->
+    <div class="bg-wrapper">
+        <div class="orb w-96 h-96 -top-32 -right-32"></div>
+        <div class="orb w-64 h-64 top-40 -left-20"></div>
+    </div>
+
+    <!-- 顶部返回 -->
+    <header class="relative z-20 px-5 safe-padding pb-0 flex items-center shrink-0">
+        <button onclick="history.back()"
+                class="w-9 h-9 flex items-center justify-center bg-white/85
+                       rounded-full shadow-sm active:bg-gray-100 transition-colors
+                       text-brand-textMain border border-white/70">
+            <i class="fas fa-arrow-left text-sm"></i>
+        </button>
+    </header>
+
+    <!-- 内容 -->
+    <main class="relative z-10 px-6 flex-1 overflow-y-auto no-scrollbar safe-padding pt-2">
+
+        <!-- LOGO + 标题 -->
+        <div class="text-center mb-6 shrink-0 relative z-20">
+            <div class="w-24 h-24 bg-white/10 rounded-2xl mx-auto flex items-center justify-center
+                        shadow-float mb-4">
+                <img src="xin.png" alt="logo" class="w-24 h-24 object-contain">
+            </div>
+
+            <!-- <h1 class="agx-title-3d mt-2 mb-1">
+                爱国心
+            </h1> -->
+        </div>
+
+        <!-- 半透明卡片 -->
+        <div class="max-w-sm mx-auto w-full
+                    bg-white/82 backdrop-blur-md rounded-3xl
+                    shadow-float border border-white/60
+                    px-5 py-6 mt-2 mb-8">
+
+            <div class="mb-4">
+                <h2 class="text-lg font-bold text-brand-textMain mb-1.5 flex items-center gap-2">
+                    <span class="w-1 h-4 bg-brand-wine rounded-full"></span>
+                    <span>找回密码</span>
+                </h2>
+                <p class="text-xs text-white-textSub">验证身份信息重置您的登录密码</p>
+            </div>
+
+            <form class="space-y-3.5" onsubmit="return false;">
+
+                <div class="input-group bg-brand-input rounded-xl flex items-center px-4 py-3.5 shadow-input">
+                    <div class="w-7 flex justify-center text-gray-400 mr-2 transition-colors">
+                        <i class="fas fa-mobile-alt text-lg"></i>
+                    </div>
+                    <input type="tel" id="phone" maxlength="11"
+                           class="flex-1 bg-transparent outline-none text-[15px]
+                                  text-brand-textMain placeholder-gray-400"
+                           placeholder="请输入注册手机号">
+                </div>
+
+                <div class="input-group bg-brand-input rounded-xl flex items-center px-4 py-3.5 shadow-input">
+                    <div class="w-7 flex justify-center text-gray-400 mr-2 transition-colors">
+                        <i class="fas fa-user text-sm"></i>
+                    </div>
+                    <input type="text" id="realname"
+                           class="flex-1 bg-transparent outline-none text-[15px]
+                                  text-brand-textMain placeholder-gray-400"
+                           placeholder="请输入真实姓名">
+                </div>
+
+                <div class="input-group bg-brand-input rounded-xl flex items-center px-4 py-3.5 shadow-input">
+                    <div class="w-7 flex justify-center text-gray-400 mr-2 transition-colors">
+                        <i class="fas fa-id-card text-sm"></i>
+                    </div>
+                    <input type="text" id="idcard" maxlength="18"
+                           class="flex-1 bg-transparent outline-none text-[15px]
+                                  text-brand-textMain placeholder-gray-400"
+                           placeholder="请输入身份证号码">
+                </div>
+
+                <div class="input-group bg-brand-input rounded-xl flex items-center px-4 py-3.5 shadow-input">
+                    <div class="w-7 flex justify-center text-gray-400 mr-2 transition-colors">
+                        <i class="fas fa-lock text-sm"></i>
+                    </div>
+                    <input type="password" id="new-pwd"
+                           class="flex-1 bg-transparent outline-none text-[15px]
+                                  text-brand-textMain placeholder-gray-400"
+                           placeholder="设置新密码">
+                    <i class="fas fa-eye-slash text-gray-300 ml-2 cursor-pointer p-1 text-sm"
+                       onclick="togglePwd('new-pwd', this)"></i>
+                </div>
+
+                <div class="input-group bg-brand-input rounded-xl flex items-center px-4 py-3.5 shadow-input">
+                    <div class="w-7 flex justify-center text-gray-400 mr-2 transition-colors">
+                        <i class="fas fa-check-circle text-sm"></i>
+                    </div>
+                    <input type="password" id="confirm-pwd"
+                           class="flex-1 bg-transparent outline-none text-[15px]
+                                  text-brand-textMain placeholder-gray-400"
+                           placeholder="确认新密码">
+                    <i class="fas fa-eye-slash text-gray-300 ml-2 cursor-pointer p-1 text-sm"
+                       onclick="togglePwd('confirm-pwd', this)"></i>
+                </div>
+
+                <button onclick="handleSubmit()"
+                        class="w-full bg-gradient-to-r from-brand-wine to-[#d64b56]
+                               text-white font-bold py-3.5 rounded-2xl shadow-float
+                               active:scale-[0.98] transition-transform text-[17px]
+                               tracking-wide mt-4">
+                    立即重置
+                </button>
+
+                <div class="mt-4 pt-2  text-center">
+                    <p class="text-xs text-white-400">
+                        如忘记实名信息，请
+                        <a href="#" class="text-brand-wine font-medium">联系客服</a>
+                    </p>
+                </div>
+
+            </form>
+        </div>
+    </main>
+
+    <div id="toast"
+         class="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2
+                bg-black/80 text-white px-5 py-3 rounded-xl text-sm z-[100]
+                hidden shadow-lg text-center">
+        提示信息
+    </div>
+
+    <script>
+        // 密码可见性切换
+        function togglePwd(inputId, icon) {
+            const input = document.getElementById(inputId);
+            if (input.type === "password") {
+                input.type = "text";
+                icon.classList.replace('fa-eye-slash', 'fa-eye');
+                icon.classList.add('text-brand-wine');
+            } else {
+                input.type = "password";
+                icon.classList.replace('fa-eye', 'fa-eye-slash');
+                icon.classList.remove('text-brand-wine');
+            }
+        }
+
+        // 提交逻辑
+        function handleSubmit() {
+            const phone = document.getElementById('phone').value.trim();
+            const name = document.getElementById('realname').value.trim();
+            const idcard = document.getElementById('idcard').value.trim();
+            const pwd = document.getElementById('new-pwd').value.trim();
+            const confirm = document.getElementById('confirm-pwd').value.trim();
+
+            if (!phone || phone.length !== 11) {
+                showToast('请输入正确的手机号'); return;
+            }
+            if (!name) {
+                showToast('请输入真实姓名'); return;
+            }
+            if (!idcard || idcard.length < 15) {
+                showToast('请输入正确的身份证号'); return;
+            }
+            if (!pwd) {
+                showToast('请设置新密码'); return;
+            }
+            if (pwd !== confirm) {
+                showToast('两次输入的密码不一致'); return;
+            }
+
+            const btn = document.querySelector('button[onclick="handleSubmit()"]');
+            const originalText = btn.innerText;
+            btn.innerText = "验证并重置中...";
+            btn.disabled = true;
+            btn.classList.add('opacity-80');
+
+            setTimeout(() => {
+                showToast('重置成功，请重新登录');
+                btn.innerText = originalText;
+                btn.disabled = false;
+                btn.classList.remove('opacity-80');
+                // window.location.href = 'login.html';
+            }, 1500);
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.classList.remove('hidden');
+            setTimeout(() => t.classList.add('hidden'), 2000);
+        }
+    </script>
+</body>
+</html>

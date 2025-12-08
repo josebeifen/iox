@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>账单明细</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            wine: '#b43340',      // 胭脂红 (主色)
+                            wineLight: '#FCECEC', // 胭脂红浅色背景
+                            brown: '#3E2B26',     // 深栗棕 (文字)
+                            gold: '#D4B06A',      // 赤金 (收入)
+                            green: '#2A9D8F',     // 墨绿 (支出 - 更优雅)
+                            bg: '#F9FAFB',        // 极淡灰底
+                            card: '#FFFFFF',      // 卡片白
+                            textMain: '#1F2937',  // 深灰主文
+                            textSub: '#9CA3AF',   // 浅灰辅文
+                        }
+                    },
+                    boxShadow: {
+                        'card': '0 2px 12px rgba(0, 0, 0, 0.03)',
+                        'tab': '0 4px 12px rgba(180, 51, 64, 0.15)',
+                    },
+                    fontFamily: {
+                        din: ['DIN Alternate', 'Roboto', 'Arial', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F9FAFB;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            padding-bottom: env(safe-area-inset-bottom);
+            width: 100vw;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            color: #1F2937;
+        }
+
+        /* 顶部背景 (极简白->淡灰渐变) */
+        .header-bg {
+            position: absolute; top: 0; left: 0; width: 100%; height: 200px;
+            background: linear-gradient(to bottom, #FFFFFF 0%, #F9FAFB 100%);
+            z-index: 0;
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .safe-top { padding-top: max(12px, env(safe-area-inset-top)); }
+        .safe-bottom { padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+
+        /* 列表载入动画 */
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .list-item { animation: fadeSlideUp 0.4s ease-out forwards; opacity: 0; }
+        
+        /* Tab 激活态背景 */
+        .tab-active {
+            background: #b43340; /* 胭脂红 */
+            color: white;
+            box-shadow: 0 4px 12px rgba(180, 51, 64, 0.2);
+        }
+        /* Tab 未激活态 */
+        .tab-inactive {
+            background: transparent;
+            color: #6B7280; /* Gray-500 */
+        }
+        .tab-inactive:active { background: rgba(0,0,0,0.03); }
+
+        /* 筛选弹窗 */
+        .filter-sheet {
+            position: fixed; bottom: 0; left: 0; width: 100%;
+            background: white; border-top-left-radius: 24px; border-top-right-radius: 24px;
+            transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+            z-index: 60;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        .filter-sheet.active { transform: translateY(0); }
+        .filter-mask {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 50;
+            opacity: 0; pointer-events: none; transition: opacity 0.3s;
+            backdrop-filter: blur(2px);
+        }
+        .filter-mask.active { opacity: 1; pointer-events: auto; }
+
+        /* 筛选选中态 */
+        .filter-item.active {
+            background-color: #FCECEC; color: #b43340; border-color: #b43340; font-weight: bold;
+            box-shadow: 0 2px 6px rgba(180, 51, 64, 0.1);
+        }
+    </style>
+</head>
+<body class="relative">
+
+    <!-- 1. 背景层 -->
+    <div class="header-bg"></div>
+
+    <!-- 2. 顶部导航 -->
+    <header class="relative z-10 px-5 safe-top flex items-center justify-between mb-4 shrink-0 h-11">
+        <button onclick="history.back()" class="w-9 h-9 flex items-center justify-center bg-white rounded-full shadow-sm active:bg-gray-50 transition-colors border border-gray-100 text-gray-600">
+            <i class="fas fa-chevron-left text-sm"></i>
+        </button>
+        <div class="text-[17px] font-bold text-brand-textMain tracking-wide">账单明细</div>
+        <!-- 筛选按钮 -->
+        <button onclick="toggleFilter()" class="w-9 h-9 flex items-center justify-center bg-white rounded-full shadow-sm active:bg-gray-50 transition-colors border border-gray-100 text-gray-600">
+            <i class="fas fa-filter text-xs"></i>
+        </button>
+    </header>
+
+    <!-- 3. 钱包选择器 (Tab - 胶囊式) -->
+    <div class="relative z-10 px-4 mb-4 shrink-0">
+        <div class="bg-white rounded-[18px] p-1.5 flex shadow-sm border border-gray-100">
+            <!-- Tab 1 -->
+            <div onclick="switchWallet('subsidy')" id="tab-subsidy" class="flex-1 py-2.5 rounded-[14px] flex flex-col items-center justify-center cursor-pointer transition-all duration-300 transform tab-active">
+                <span class="text-[11px] font-medium mb-0.5 opacity-90">补贴钱包</span>
+                <span class="text-[15px] font-bold font-din">8,880.10</span>
+            </div>
+            <!-- Tab 2 -->
+            <div onclick="switchWallet('bean')" id="tab-bean" class="flex-1 py-2.5 rounded-[14px] flex flex-col items-center justify-center cursor-pointer transition-all duration-300 tab-inactive">
+                <span class="text-[11px] font-medium mb-0.5 opacity-70">金豆</span>
+                <span class="text-[15px] font-bold font-din">1,200</span>
+            </div>
+            <!-- Tab 3 -->
+            <div onclick="switchWallet('salary')" id="tab-salary" class="flex-1 py-2.5 rounded-[14px] flex flex-col items-center justify-center cursor-pointer transition-all duration-300 tab-inactive">
+                <span class="text-[11px] font-medium mb-0.5 opacity-70">薪资钱包</span>
+                <span class="text-[15px] font-bold font-din">0.00</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. 列表区域 -->
+    <main class="relative z-10 flex-1 overflow-y-auto no-scrollbar px-4 pb-8" id="recordContainer">
+        
+        <!-- 统计概览 -->
+        <div class="flex items-center justify-between px-2 mb-3">
+            <div class="bg-white px-3 py-1.5 rounded-full border border-gray-100 shadow-sm flex items-center gap-2 cursor-pointer active:bg-gray-50 transition-colors" onclick="toggleFilter()">
+                <span class="text-xs font-bold text-gray-700" id="filterLabel">全部时间</span>
+                <i class="fas fa-caret-down text-[10px] text-gray-400"></i>
+            </div>
+            <div class="text-[11px] text-gray-400 space-x-2">
+                <span>支 <span class="font-din" id="totalExp">¥0.00</span></span>
+                <span>收 <span class="font-din" id="totalInc">¥880.10</span></span>
+            </div>
+        </div>
+
+        <!-- 列表内容 -->
+        <div id="recordList" class="space-y-3">
+            <!-- JS 填充 -->
+        </div>
+
+        <!-- 底部提示 -->
+        <div class="py-8 text-center hidden" id="noMoreTip">
+            <span class="text-[11px] text-gray-300 tracking-wide">— 没有更多了 —</span>
+        </div>
+
+    </main>
+
+    <!-- 5. 筛选弹窗 (Filter Sheet) -->
+    <div id="filterMask" class="filter-mask" onclick="toggleFilter()"></div>
+    <div id="filterSheet" class="filter-sheet">
+        <!-- 弹窗标题 -->
+        <div class="p-5 border-b border-gray-100 flex justify-between items-center bg-white rounded-t-[24px]">
+            <span class="font-bold text-[17px] text-brand-textMain">选择时间</span>
+            <div class="w-8 h-8 flex items-center justify-center bg-gray-50 rounded-full cursor-pointer active:bg-gray-100 transition-colors" onclick="toggleFilter()">
+                <i class="fas fa-times text-gray-400 text-sm"></i>
+            </div>
+        </div>
+        
+        <!-- 筛选选项 -->
+        <div class="p-6 pb-8">
+            <div class="grid grid-cols-3 gap-4">
+                <div onclick="applyFilter('all')" class="filter-item active border border-gray-200 rounded-xl py-3.5 text-center text-[14px] text-gray-600 cursor-pointer transition-all duration-200 active:scale-95" id="filter-all">
+                    全部
+                </div>
+                <div onclick="applyFilter('week')" class="filter-item border border-gray-200 rounded-xl py-3.5 text-center text-[14px] text-gray-600 cursor-pointer transition-all duration-200 active:scale-95" id="filter-week">
+                    本周
+                </div>
+                <div onclick="applyFilter('month')" class="filter-item border border-gray-200 rounded-xl py-3.5 text-center text-[14px] text-gray-600 cursor-pointer transition-all duration-200 active:scale-95" id="filter-month">
+                    本月
+                </div>
+            </div>
+            
+            <div class="mt-8">
+                <button onclick="toggleFilter()" class="w-full bg-brand-wine text-white font-bold py-3.5 rounded-xl shadow-lg active:scale-95 transition-transform text-[16px]">
+                    确认筛选
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JS 逻辑 -->
+    <script>
+        // 模拟数据 (带具体日期以便筛选)
+        const records = {
+            subsidy: [
+                { title: "转账收款-王金主", type: "income", amount: "+0.10", desc: "来源：用户转账", time: "2025-12-08 14:30", dateObj: new Date('2025-12-08'), balance: "0.10", id: "16" },
+                { title: "团队分红-一级", type: "income", amount: "+500.00", desc: "来源：团队收益", time: "2025-12-05 10:00", dateObj: new Date('2025-12-05'), balance: "500.10", id: "15" },
+                { title: "提现-建设银行", type: "expense", amount: "-100.00", desc: "去向：尾号8827", time: "2025-11-25 09:30", dateObj: new Date('2025-11-25'), balance: "0.10", status: "审核中", id: "14" },
+                { title: "系统奖励", type: "income", amount: "+50.00", desc: "来源：活动奖励", time: "2025-10-01 12:00", dateObj: new Date('2025-10-01'), balance: "100.10", id: "13" }
+            ],
+            bean: [
+                { title: "每日签到", type: "income", amount: "+10", desc: "来源：签到奖励", time: "2025-12-08 08:00", dateObj: new Date('2025-12-08'), balance: "1200", id: "22" },
+                { title: "兑换消耗", type: "expense", amount: "-100", desc: "去向：兑换余额", time: "2025-12-07 10:00", dateObj: new Date('2025-12-07'), balance: "1190", id: "21" }
+            ],
+            salary: [] 
+        };
+
+        let currentWallet = 'subsidy';
+        let currentFilter = 'all'; // all, week, month
+
+        // 切换钱包 Tab
+        function switchWallet(type) {
+            currentWallet = type;
+            const tabs = ['subsidy', 'bean', 'salary'];
+            
+            tabs.forEach(t => {
+                const el = document.getElementById(`tab-${t}`);
+                if (t === type) {
+                    el.className = "flex-1 py-2.5 rounded-[14px] flex flex-col items-center justify-center cursor-pointer transition-all duration-300 transform scale-[1.02] tab-active";
+                } else {
+                    el.className = "flex-1 py-2.5 rounded-[14px] flex flex-col items-center justify-center cursor-pointer transition-all duration-300 tab-inactive";
+                }
+            });
+            // 切换钱包时重置筛选
+            currentFilter = 'all';
+            updateFilterUI();
+            renderList();
+        }
+
+        // 筛选逻辑
+        function toggleFilter() {
+            const sheet = document.getElementById('filterSheet');
+            const mask = document.getElementById('filterMask');
+            if (sheet.classList.contains('active')) {
+                sheet.classList.remove('active');
+                mask.classList.remove('active');
+            } else {
+                sheet.classList.add('active');
+                mask.classList.add('active');
+            }
+        }
+
+        function applyFilter(type) {
+            currentFilter = type;
+            updateFilterUI();
+            // 不自动关闭，让用户点击确认按钮关闭
+        }
+
+        function updateFilterUI() {
+            const types = ['all', 'week', 'month'];
+            const labels = { 'all': '全部时间', 'week': '本周', 'month': '本月' };
+            
+            types.forEach(t => {
+                const el = document.getElementById(`filter-${t}`);
+                if (t === currentFilter) {
+                    el.className = "filter-item active border border-brand-wine rounded-xl py-3.5 text-center text-[14px] bg-brand-wineLight text-brand-wine font-bold cursor-pointer transition-all duration-200 active:scale-95 shadow-sm";
+                } else {
+                    el.className = "filter-item border border-gray-200 rounded-xl py-3.5 text-center text-[14px] text-gray-600 cursor-pointer transition-all duration-200 active:scale-95 hover:bg-gray-50";
+                }
+            });
+            document.getElementById('filterLabel').innerText = labels[currentFilter];
+            renderList();
+        }
+
+        // 数据过滤与渲染
+        function renderList() {
+            const list = document.getElementById('recordList');
+            let rawData = records[currentWallet];
+            let filteredData = [];
+
+            // 模拟日期 (假设今天是 2025-12-08)
+            const today = new Date('2025-12-08'); 
+            const oneWeekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
+            const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+
+            if (currentFilter === 'all') {
+                filteredData = rawData;
+            } else if (currentFilter === 'week') {
+                filteredData = rawData.filter(item => item.dateObj >= oneWeekAgo);
+            } else if (currentFilter === 'month') {
+                filteredData = rawData.filter(item => item.dateObj >= startOfMonth);
+            }
+
+            // 计算总计
+            let totalIn = 0;
+            let totalOut = 0;
+            filteredData.forEach(item => {
+                const val = parseFloat(item.amount);
+                if (val > 0) totalIn += val;
+                else totalOut += Math.abs(val);
+            });
+            document.getElementById('totalInc').innerText = '¥' + totalIn.toFixed(2);
+            document.getElementById('totalExp').innerText = '¥' + totalOut.toFixed(2);
+
+            // 渲染 HTML
+            let html = '';
+            if (filteredData.length === 0) {
+                html = `
+                    <div class="flex flex-col items-center justify-center py-20 opacity-40">
+                        <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-3">
+                            <i class="fas fa-receipt text-2xl text-gray-400"></i>
+                        </div>
+                        <span class="text-xs text-gray-400">暂无相关记录</span>
+                    </div>
+                `;
+                document.getElementById('noMoreTip').classList.add('hidden');
+            } else {
+                filteredData.forEach((item, index) => {
+                    const amountClass = item.type === 'income' ? 'text-brand-gold' : 'text-brand-green';
+                    const iconBg = item.type === 'income' ? 'bg-[#FFF8E1] text-brand-gold' : 'bg-[#E0F2F1] text-brand-green';
+                    const icon = item.type === 'income' ? 'fa-arrow-down' : 'fa-arrow-up';
+                    
+                    html += `
+                        <div class="bg-white rounded-2xl p-4 shadow-card list-item active:scale-[0.99] transition-transform" style="animation-delay: ${index * 0.05}s">
+                            <div class="flex justify-between items-start mb-3">
+                                <div class="flex items-start gap-3">
+                                    <div class="w-10 h-10 rounded-xl ${iconBg} flex items-center justify-center shrink-0">
+                                        <i class="fas ${icon} text-sm"></i>
+                                    </div>
+                                    <div>
+                                        <div class="text-[15px] font-bold text-brand-textMain leading-tight mb-1 line-clamp-1">${item.title}</div>
+                                        <div class="text-[11px] text-brand-textSub">${item.time}</div>
+                                    </div>
+                                </div>
+                                <div class="${amountClass} font-din font-bold text-[19px] tracking-tight">${item.amount}</div>
+                            </div>
+                            
+                            <div class="flex justify-between items-end border-t border-gray-50 pt-3 mt-1">
+                                <div class="text-[11px] text-gray-400">
+                                    <p class="mb-0.5">${item.desc}</p>
+                                    <p>余额: <span class="font-din text-gray-500">${item.balance}</span></p>
+                                </div>
+                                ${item.status ? `<div class="text-[10px] text-brand-wine bg-brand-wineLight px-2 py-0.5 rounded font-medium">${item.status}</div>` : ''}
+                            </div>
+                        </div>
+                    `;
+                });
+                document.getElementById('noMoreTip').classList.remove('hidden');
+            }
+            list.innerHTML = html;
+        }
+
+        // 初始化
+        renderList();
+    </script>
+</body>
+</html>
