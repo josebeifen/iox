@@ -51,18 +51,24 @@ export async function getConversations(params: {
   channel_type?: number // 1:单聊 2:群聊
 }) {
   const adminStore = useAdminStore()
+  const appKey = adminStore.appKey?.value || adminStore.appKey || ''
+  if (!appKey) {
+    throw new Error('请先选择应用')
+  }
   const queryParams: Record<string, any> = {
-    app_key: adminStore.appKey || '',
-    ...params
+    app_key: appKey
   }
   
-  if (params.start) {
+  if (params.start !== undefined) {
     queryParams.start = params.start.toString()
   }
-  if (params.count) {
+  if (params.count !== undefined) {
     queryParams.count = params.count.toString()
   }
-  if (params.channel_type) {
+  if (params.target_id) {
+    queryParams.target_id = params.target_id
+  }
+  if (params.channel_type !== undefined) {
     queryParams.channel_type = params.channel_type.toString()
   }
 
@@ -81,8 +87,12 @@ export async function getHistoryMessages(params: {
   order?: number // 0:倒序 1:正序
 }) {
   const adminStore = useAdminStore()
+  const appKey = adminStore.appKey?.value || adminStore.appKey || ''
+  if (!appKey) {
+    throw new Error('请先选择应用')
+  }
   const queryParams: Record<string, any> = {
-    app_key: adminStore.appKey || '',
+    app_key: appKey,
     channel_type: params.channel_type.toString(),
     ...params
   }
@@ -111,8 +121,12 @@ export async function recallMessage(params: {
   msg_time: number
 }) {
   const adminStore = useAdminStore()
+  const appKey = adminStore.appKey?.value || adminStore.appKey || ''
+  if (!appKey) {
+    throw new Error('请先选择应用')
+  }
   const request = {
-    app_key: adminStore.appKey || '',
+    app_key: appKey,
     ...params
   }
   return adminPost('/apps/messages/recall', request)

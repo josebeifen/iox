@@ -23,7 +23,7 @@
       <div class="flex items-center gap-4 text-white mb-6 pl-2">
         <div class="relative">
           <div class="w-[68px] h-[68px] rounded-full p-[2px] bg-gradient-to-b from-[#F3E5C2] to-[#D4B06A] shadow-lg">
-            <img :src="avatar || '/default-avatar.png'" class="w-full h-full rounded-full object-cover border-2 border-[#C2261C]">
+            <img :src="userAvatar" class="w-full h-full rounded-full object-cover border-2 border-[#C2261C]">
           </div>
           <div class="absolute -bottom-1 -right-1 bg-[#1F1F1F] text-[#EBCB8B] text-[9px] font-bold px-1.5 py-[1px] rounded border border-[#EBCB8B]/30 shadow-sm">
             SVIP
@@ -33,9 +33,19 @@
         <div class="flex-1">
           <div class="flex items-center gap-2 mb-1 flex-wrap">
             <h2 class="text-xl font-bold tracking-tight">{{ userStore.nickname?.value || userStore.userId?.value || '未设置昵称' }}</h2>
-            <div class="bg-white/10 backdrop-blur-md px-2 py-0.5 rounded text-[10px] text-white/90 font-medium flex items-center gap-1 border border-white/10">
-              <span>已认证</span>
-              <i class="fas fa-check-circle text-xs text-green-500"></i>
+            <div 
+              :class="[
+                'bg-white/10 backdrop-blur-md px-2 py-0.5 rounded text-[10px] font-medium flex items-center gap-1 border border-white/10',
+                authStatus === 'approved' ? 'text-white/90' : 'text-white/60'
+              ]"
+            >
+              <span>{{ authStatusText }}</span>
+              <i 
+                :class="[
+                  'text-xs',
+                  authStatus === 'approved' ? 'fas fa-check-circle text-green-500' : 'fas fa-times-circle text-gray-400'
+                ]"
+              ></i>
             </div>
             <div class="bg-white/10 backdrop-blur-md px-2 py-0.5 rounded text-[10px] text-white/90 font-medium flex items-center gap-1 border border-white/10">
               UID: {{ userStore.userId?.value?.slice(0, 8) || 'N/A' }}
@@ -84,19 +94,19 @@
                 <!-- 补贴钱包 -->
                 <div class="flex flex-col items-center justify-center gap-1.5 cursor-pointer rounded-lg p-2 h-[72px] transition-colors active:bg-gray-50 border border-[#e0e2e3]">
                   <span class="text-[11px] text-gray-500">补贴钱包</span>
-                  <span class="text-xl font-bold text-gray-900 tracking-tight">{{ showBalance ? '8,880.00' : '****' }}</span>
+                  <span class="text-xl font-bold text-gray-900 tracking-tight">{{ showBalance ? formatBalance(userStore.subsidyWallet?.value || 0) : '****' }}</span>
                 </div>
 
                 <!-- 金豆钱包 -->
                 <div class="flex flex-col items-center justify-center gap-1.5 cursor-pointer rounded-lg p-2 h-[72px] transition-colors active:bg-gray-50 border border-[#c9ac73]">
                   <span class="text-[11px] text-gray-500">金豆钱包</span>
-                  <span class="text-xl font-bold text-[#D4B06A] tracking-tight">{{ showBalance ? '1,200' : '****' }}</span>
+                  <span class="text-xl font-bold text-[#D4B06A] tracking-tight">{{ showBalance ? formatNumber(userStore.beanWallet?.value || 0) : '****' }}</span>
                 </div>
 
                 <!-- 薪资钱包 -->
                 <div class="flex flex-col items-center justify-center gap-1.5 cursor-pointer rounded-lg p-2 h-[72px] transition-colors active:bg-gray-50 border border-[#e0e2e3]">
                   <span class="text-[11px] text-gray-500">薪资钱包</span>
-                  <span class="text-xl font-bold text-gray-900 tracking-tight">{{ showBalance ? '15,000' : '****' }}</span>
+                  <span class="text-xl font-bold text-gray-900 tracking-tight">{{ showBalance ? formatNumber(userStore.salaryWallet?.value || 0) : '****' }}</span>
                 </div>
               </div>
             </div>
@@ -234,10 +244,11 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '../stores/userStore'
 import imService from '../services/im'
+import { getUserWallets, updateUserWallets, getRealNameAuthStatus } from '../services/api'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -246,8 +257,32 @@ const userStore = useUserStore()
 const walletExpanded = ref(true)
 const showBalance = ref(true)
 
-// 头像
-const avatar = ref('/default-avatar.png')
+// 用户头像（从 userStore 获取）
+const userAvatar = computed(() => {
+  // 优先使用自定义头像（base64 格式）
+  const customAvatar = userStore.avatar?.value
+  if (customAvatar && customAvatar.trim() !== '' && customAvatar.startsWith('data:')) {
+    console.log('[Profile] 使用自定义头像，长度:', customAvatar.length)
+    return customAvatar
+  }
+  
+  // 否则根据性别返回默认头像
+  const gender = userStore.gender?.value
+  console.log('[Profile] 头像信息:', { 
+    hasCustomAvatar: !!customAvatar, 
+    gender,
+    avatarValue: customAvatar?.substring(0, 50) || 'null'
+  })
+  
+  if (gender === 'male') {
+    return '/nan-1.png'
+  } else if (gender === 'female') {
+    return '/nv-2.png'
+  }
+  
+  // 默认头像
+  return '/nv-0.png'
+})
 
 // 切换钱包展开/折叠
 const toggleWallet = () => {
@@ -268,6 +303,33 @@ const maskedPhone = computed(() => {
   return phone || '未绑定'
 })
 
+// 格式化余额（带小数点）
+const formatBalance = (val) => {
+  return val.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+
+// 格式化数字（不带小数点）
+const formatNumber = (val) => {
+  return val.toLocaleString('zh-CN')
+}
+
+// 加载钱包数据
+const loadWallets = async () => {
+  try {
+    const wallets = await getUserWallets()
+    if (wallets.success && wallets.data) {
+      // 使用数据库返回的值，如果为 undefined 或 null 则使用 0
+      userStore.updateWallets({
+        subsidyWallet: wallets.data.subsidyWallet ?? 0,
+        beanWallet: wallets.data.beanWallet ?? 0,
+        salaryWallet: wallets.data.salaryWallet ?? 0
+      })
+    }
+  } catch (error) {
+    console.error('加载钱包数据失败:', error)
+  }
+}
+
 // 退出登录
 const handleLogout = async () => {
   if (confirm('确定要退出登录吗？')) {
@@ -287,6 +349,44 @@ const handleLogout = async () => {
     }
   }
 }
+
+// 认证状态
+const authStatus = ref('unverified') // unverified, pending, approved, rejected
+
+// 认证状态文本
+const authStatusText = computed(() => {
+  const statusMap = {
+    'approved': '已认证',
+    'pending': '审核中',
+    'rejected': '未认证',
+    'unverified': '未认证'
+  }
+  return statusMap[authStatus.value] || '未认证'
+})
+
+// 加载认证状态
+const loadAuthStatus = async () => {
+  try {
+    const result = await getRealNameAuthStatus()
+    if (result.success && result.data) {
+      authStatus.value = result.data.status || 'unverified'
+      
+      // 如果已通过，更新userStore中的realName
+      if (result.data.status === 'approved' && result.data.realName) {
+        userStore.setUser({ realName: result.data.realName })
+        localStorage.setItem('juggleim_real_name', result.data.realName)
+      }
+    }
+  } catch (error) {
+    console.error('加载认证状态失败:', error)
+  }
+}
+
+// 组件挂载时加载钱包数据和认证状态
+onMounted(() => {
+  loadWallets()
+  loadAuthStatus()
+})
 </script>
 
 <style scoped>

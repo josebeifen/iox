@@ -23,18 +23,22 @@
         <div class="flex items-center gap-4 relative z-10">
           <div class="w-16 h-16 rounded-full p-0.5 bg-gradient-to-b from-gray-200 to-gray-300 shadow-md">
             <img 
-              src="/default-avatar.png" 
+              :src="inviter ? (inviter.avatar || '/nv-0.png') : '/nv-0.png'" 
+              :alt="inviter ? inviter.nickname : '暂无'"
               class="w-full h-full rounded-full object-cover border-2 border-gray-200"
+              @error="(e) => { e.target.src = '/nv-0.png' }"
             >
           </div>
           <div>
             <div class="text-sm text-gray-800 mb-1 font-medium">上级推荐人</div>
             <div class="flex flex-col">
-              <span class="font-bold text-gray-800 text-2xl tracking-wide">王金主</span>
-              <div class="flex items-center gap-2 mt-1.5 opacity-90 group-hover:opacity-100 transition-opacity">
-                <!-- <span class="text-xs text-gray-600 bg-gray-100 px-2 py-0.5 rounded-md" style="font-family: 'DIN Alternate', 'Roboto', Arial, sans-serif; font-weight: 500; letter-spacing: 0.05em; border: 1px solid rgba(0,0,0,0.05);">
-                  ID: MAG827763
-                </span> -->
+              <span class="font-bold text-gray-800 text-2xl tracking-wide">
+                {{ inviter ? inviter.nickname : '暂无' }}
+              </span>
+              <div v-if="inviter" class="flex items-center gap-2 mt-1.5 opacity-90 group-hover:opacity-100 transition-opacity">
+                <span class="text-xs text-gray-600 bg-gray-100 px-2 py-0.5 rounded-md" style="font-family: 'DIN Alternate', 'Roboto', Arial, sans-serif; font-weight: 500; letter-spacing: 0.05em; border: 1px solid rgba(0,0,0,0.05);">
+                  {{ formatPhone(inviter.phone) }}
+                </span>
               </div>
             </div>
           </div>
@@ -54,7 +58,7 @@
               class="text-4xl font-bold font-['DIN_Alternate','Roboto',Arial,sans-serif] text-[#1A1A1A] tracking-tight leading-none"
               style="font-family: 'DIN Alternate', 'Roboto', Arial, sans-serif;"
             >
-              {{ totalTeamCount }}
+              {{ formatCount(totalTeamCount) }}
             </span>
             <span class="text-sm text-gray-500 font-medium">人</span>
           </div>
@@ -71,7 +75,7 @@
               class="text-4xl font-bold font-['DIN_Alternate','Roboto',Arial,sans-serif] text-[#1A1A1A] tracking-tight leading-none"
               style="font-family: 'DIN Alternate', 'Roboto', Arial, sans-serif;"
             >
-              {{ todayRegCount }}
+              {{ todayRegCount > 0 ? '+' : '' }}{{ formatCount(todayRegCount) }}
             </span>
             <span class="text-sm text-gray-500 font-medium">人</span>
           </div>
@@ -266,6 +270,15 @@
               >
                 {{ tab.sub }}
               </div>
+              <!-- 显示汇总金额和金豆 -->
+              <div 
+                v-if="currentTab === index + 1 && tab.count > 0"
+                :class="['text-[10px] mt-1.5 text-gray-500 font-medium', 
+                         currentTab === index + 1 ? 'text-[#C93830]' : 'text-gray-400']"
+                style="font-family: 'DIN Alternate', 'Roboto', Arial, sans-serif;"
+              >
+                合计: {{ tab.totalMoney }}元 + {{ tab.totalBean }}金豆
+              </div>
             </div>
           </div>
         </div>
@@ -273,7 +286,7 @@
         <!-- 列表头部 -->
         <div class="bg-white/70 text-[#b42534] flex text-center py-3 text-[13px] font-bold border-b border-gray-100 mt-1">
           <div class="w-[30%] pl-4 text-left">姓名</div>
-          <div class="w-[35%]">电话</div>
+          <div class="w-[35%]">手机</div>
           <div class="w-[35%] pr-4 text-right">补贴明细</div>
         </div>
 
@@ -314,7 +327,10 @@
               </div>
             </div>
           </div>
-          <div class="py-8 text-center text-base text-gray-300 font-medium">没有更多数据了</div>
+          <div v-if="currentTeamList.length === 0" class="py-8 text-center text-base text-gray-300 font-medium">
+            暂无团队成员
+          </div>
+          <div v-else class="py-8 text-center text-base text-gray-300 font-medium">没有更多数据了</div>
         </div>
       </div>
 
@@ -346,10 +362,25 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { getInviteRelations } from '../services/api'
 
 // 统计数据
-const totalTeamCount = ref('1,208')
-const todayRegCount = ref('+24')
+const totalTeamCount = ref(0)
+const todayRegCount = ref(0)
+const inviter = ref(null) // 上级推荐人
+
+// 格式化数字显示
+const formatCount = (count) => {
+  return count.toLocaleString('zh-CN')
+}
+
+// 格式化手机号（137****8888格式）
+const formatPhone = (phone) => {
+  if (!phone || phone.length !== 11) {
+    return phone || ''
+  }
+  return `${phone.slice(0, 3)}****${phone.slice(7)}`
+}
 
 // 当前选中的Tab
 const currentTab = ref(1)
@@ -371,11 +402,11 @@ const salaryRules = ref([
   { people: 1000, amount: '20,000' }
 ])
 
-// Tab数据
+// Tab数据（从API加载）
 const teamTabs = ref([
-  { count: 300, desc: '一级 (10%)', sub: '3元+1金豆' },
-  { count: 200, desc: '二级 (5%)', sub: '2元+1金豆' },
-  { count: 500, desc: '三级 (3%)', sub: '1元+1金豆' }
+  { count: 0, desc: '一级', sub: '3元+1金豆', totalMoney: 0, totalBean: 0 },
+  { count: 0, desc: '二级', sub: '2元+1金豆', totalMoney: 0, totalBean: 0 },
+  { count: 0, desc: '三级', sub: '1元+1金豆', totalMoney: 0, totalBean: 0 }
 ])
 
 // 生成成员数据
@@ -406,17 +437,86 @@ const generateMemberData = (count, level) => {
   return data
 }
 
-// 团队数据
+// 团队数据（从API加载）
 const teamData = ref({
-  1: generateMemberData(15, 1),
-  2: generateMemberData(10, 2),
-  3: generateMemberData(10, 3)
+  1: [],
+  2: [],
+  3: []
 })
 
 // 当前团队列表
 const currentTeamList = computed(() => {
   return teamData.value[currentTab.value] || []
 })
+
+// 加载团队数据
+const loadTeamData = async () => {
+  try {
+    const result = await getInviteRelations()
+    if (result.success && result.data) {
+      // 更新上级推荐人
+      inviter.value = result.data.inviter || null
+      
+      // 更新Tab数据
+      teamTabs.value[0].count = result.data.level1?.count || 0
+      teamTabs.value[0].totalMoney = result.data.level1?.totalMoney || 0
+      teamTabs.value[0].totalBean = result.data.level1?.totalBean || 0
+      
+      teamTabs.value[1].count = result.data.level2?.count || 0
+      teamTabs.value[1].totalMoney = result.data.level2?.totalMoney || 0
+      teamTabs.value[1].totalBean = result.data.level2?.totalBean || 0
+      
+      teamTabs.value[2].count = result.data.level3?.count || 0
+      teamTabs.value[2].totalMoney = result.data.level3?.totalMoney || 0
+      teamTabs.value[2].totalBean = result.data.level3?.totalBean || 0
+      
+      // 更新总人数
+      totalTeamCount.value = result.data.total || 0
+      
+      // 更新当日注册人数
+      todayRegCount.value = result.data.todayRegCount || 0
+      
+      // 更新团队列表数据
+      teamData.value[1] = formatTeamMembers(result.data.level1?.members || [], 1)
+      teamData.value[2] = formatTeamMembers(result.data.level2?.members || [], 2)
+      teamData.value[3] = formatTeamMembers(result.data.level3?.members || [], 3)
+    }
+  } catch (error) {
+    console.error('加载团队数据失败:', error)
+  }
+}
+
+// 格式化团队成员数据
+const formatTeamMembers = (members, level) => {
+  if (!members || members.length === 0) {
+    return []
+  }
+  
+  return members.map(member => {
+    const date = new Date(member.createdTime || Date.now())
+    const month = String(date.getMonth() + 1).padStart(2, '0')
+    const day = String(date.getDate()).padStart(2, '0')
+    const dateStr = `${month}-${day}`
+    
+    // 从邀请关系中获取用户信息
+    const userId = member.userId || member.phone || ''
+    const phone = userId.length === 11 ? userId : ''
+    const maskedPhone = formatPhone(phone)
+    
+    // 补贴金额：1级3元，2级2元，3级1元
+    const subsidyAmount = level === 1 ? 3 : (level === 2 ? 2 : 1)
+    // 金豆：都是1金豆
+    const beanAmount = 1
+    
+    return {
+      name: member.realName || member.nickname || `用户${userId}`,
+      phone: maskedPhone,
+      date: dateStr,
+      money: subsidyAmount,
+      bean: beanAmount
+    }
+  })
+}
 
 // 切换Tab
 const switchTab = (level) => {
@@ -429,7 +529,7 @@ const toggleAccordion = (section) => {
 }
 
 onMounted(() => {
-  // 初始化
+  loadTeamData()
 })
 </script>
 

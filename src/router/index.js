@@ -34,6 +34,9 @@ import GroupManage from '@/views/GroupManage.vue'
 // 其他
 import PaymentPassword from '@/views/PaymentPassword.vue'
 
+// 团队签到页面
+import TeamSignin from '@/pages/team/signin.vue'
+
 const routes = [
   // 默认重定向
   { path: '/', redirect: '/login' },
@@ -53,6 +56,8 @@ const routes = [
       { path: 'contacts', name: 'Contacts', component: Contacts, meta: { showBottomNav: true, bottomNavIndex: 1 } },
       { path: 'team', name: 'Team', component: Team, meta: { showBottomNav: true, bottomNavIndex: 2 } },
       { path: 'profile', name: 'Profile', component: Profile, meta: { showBottomNav: true, bottomNavIndex: 3 } },
+      { path: 'checkin', name: 'CheckIn', component: CheckIn },
+      { path: 'transfer', name: 'Transfer', component: Transfer },
     ],
   },
 
@@ -73,6 +78,9 @@ const routes = [
   // 其他
   { path: '/payment-password', name: 'PaymentPassword', component: PaymentPassword },
 
+  // 团队签到页面
+  { path: '/pages/team/signin', name: 'TeamSignin', component: TeamSignin },
+
   // 兜底
   { path: '/:pathMatch(.*)*', redirect: '/login' },
 ]
@@ -82,10 +90,40 @@ const router = createRouter({
   routes,
 })
 
-// 路由调试
+// 路由守卫
 router.beforeEach((to, from, next) => {
   console.log('[Router] 导航:', { from: from.path, to: to.path, name: to.name })
-  next()
+  
+  const userId = localStorage.getItem('juggleim_user_id')
+  const token = localStorage.getItem('juggleim_token')
+  const isLoggedIn = !!(userId && token)
+
+  // 如果访问根路径，根据登录状态重定向
+  if (to.path === '/') {
+    if (isLoggedIn) {
+      next({ name: 'Conversations' })
+    } else {
+      next({ name: 'Login' })
+    }
+    return
+  }
+
+  // 定义不需要登录的页面
+  const publicPages = ['/login', '/register', '/forgot-password']
+  const isPublicPage = publicPages.includes(to.path)
+
+  // 如果访问需要认证的页面但未登录，重定向到登录页
+  if (!isPublicPage && !isLoggedIn) {
+    next({ name: 'Login', query: { redirect: to.fullPath } })
+  } 
+  // 如果已登录但访问登录页，重定向到首页
+  else if (to.name === 'Login' && isLoggedIn) {
+    next({ name: 'Conversations' })
+  } 
+  // 其他情况正常导航
+  else {
+    next()
+  }
 })
 
 router.onError((error) => {

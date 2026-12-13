@@ -327,12 +327,16 @@ const handleSubmit = async () => {
     const testToken = 'Cgd0ZXN0YXBwGiD370ENKIo7r0-lO6E64sOQ7z80qaLHzUuM2pECmH36Jg=='
     const userId = phone
     
-    // 保存用户信息
+    // 保存用户信息（设置默认头像为 /nv-0.png）
     userStore.setUser({
       userId: userId,
       token: testToken,
-      nickname: phone
+      nickname: phone,
+      avatar: '/nv-0.png'
     })
+    
+    // 保存默认头像到 localStorage（用于模拟后端存储）
+    localStorage.setItem(`juggleim_user_avatar_${userId}`, '/nv-0.png')
     
     // 连接 IM 服务
     try {
@@ -344,9 +348,9 @@ const handleSubmit = async () => {
     
     showToast('注册成功')
     
-    // 延迟跳转到首页（默认进入对话列表）
+    // 延迟跳转到设置交易密码页面（首次注册需要设置交易密码）
     setTimeout(() => {
-      router.push('/main/conversations')
+      router.push('/profile/set-trade-password?from=register')
     }, 1000)
     
   } catch (error) {

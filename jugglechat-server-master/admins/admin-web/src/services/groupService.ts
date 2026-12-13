@@ -49,11 +49,23 @@ export async function getGroups(params: {
   order?: number // 0:倒序 1:正序
 }) {
   const adminStore = useAdminStore()
+  const appKey = adminStore.appKey?.value || adminStore.appKey || ''
+  if (!appKey) {
+    throw new Error('请先选择应用')
+  }
   const queryParams: Record<string, any> = {
-    app_key: adminStore.appKey || '',
-    ...params
+    app_key: appKey
   }
   
+  if (params.group_id) {
+    queryParams.group_id = params.group_id
+  }
+  if (params.name) {
+    queryParams.name = params.name
+  }
+  if (params.offset) {
+    queryParams.offset = params.offset
+  }
   if (params.count) {
     queryParams.count = params.count.toString()
   }
@@ -69,8 +81,12 @@ export async function getGroups(params: {
  */
 export async function dissolveGroups(groupIds: string[]) {
   const adminStore = useAdminStore()
+  const appKey = adminStore.appKey?.value || adminStore.appKey || ''
+  if (!appKey) {
+    throw new Error('请先选择应用')
+  }
   const request: GroupIdsRequest = {
-    app_key: adminStore.appKey || '',
+    app_key: appKey,
     group_ids: groupIds
   }
   return adminPost('/apps/groups/dissolve', request)
@@ -85,8 +101,12 @@ export async function getGroupMembers(params: {
   count?: number
 }) {
   const adminStore = useAdminStore()
+  const appKey = adminStore.appKey?.value || adminStore.appKey || ''
+  if (!appKey) {
+    throw new Error('请先选择应用')
+  }
   const queryParams: Record<string, any> = {
-    app_key: adminStore.appKey || '',
+    app_key: appKey,
     group_id: params.group_id,
     ...params
   }
@@ -116,8 +136,12 @@ export async function removeGroupMembers(groupId: string, memberIds: string[]) {
  */
 export async function transferGroupOwner(groupId: string, newOwnerId: string) {
   const adminStore = useAdminStore()
+  const appKey = adminStore.appKey?.value || adminStore.appKey || ''
+  if (!appKey) {
+    throw new Error('请先选择应用')
+  }
   const request = {
-    app_key: adminStore.appKey || '',
+    app_key: appKey,
     group_id: groupId,
     owner_id: newOwnerId
   }
@@ -129,8 +153,12 @@ export async function transferGroupOwner(groupId: string, newOwnerId: string) {
  */
 export async function setGroupMute(groupId: string, isMute: number) {
   const adminStore = useAdminStore()
+  const appKey = adminStore.appKey?.value || adminStore.appKey || ''
+  if (!appKey) {
+    throw new Error('请先选择应用')
+  }
   const request = {
-    app_key: adminStore.appKey || '',
+    app_key: appKey,
     group_id: groupId,
     is_mute: isMute // 0:取消禁言 1:全员禁言
   }
@@ -142,8 +170,12 @@ export async function setGroupMute(groupId: string, isMute: number) {
  */
 export async function setGroupVerifyType(groupId: string, verifyType: number) {
   const adminStore = useAdminStore()
+  const appKey = adminStore.appKey?.value || adminStore.appKey || ''
+  if (!appKey) {
+    throw new Error('请先选择应用')
+  }
   const request = {
-    app_key: adminStore.appKey || '',
+    app_key: appKey,
     group_id: groupId,
     verify_type: verifyType // 0:无需审批 1:需要审批
   }
@@ -155,8 +187,12 @@ export async function setGroupVerifyType(groupId: string, verifyType: number) {
  */
 export async function setGroupNicknameProtect(groupId: string, protect: boolean) {
   const adminStore = useAdminStore()
+  const appKey = adminStore.appKey?.value || adminStore.appKey || ''
+  if (!appKey) {
+    throw new Error('请先选择应用')
+  }
   const request = {
-    app_key: adminStore.appKey || '',
+    app_key: appKey,
     group_id: groupId,
     protect: protect
   }
@@ -168,8 +204,12 @@ export async function setGroupNicknameProtect(groupId: string, protect: boolean)
  */
 export async function getGroupSettings(groupId: string) {
   const adminStore = useAdminStore()
+  const appKey = adminStore.appKey?.value || adminStore.appKey || ''
+  if (!appKey) {
+    throw new Error('请先选择应用')
+  }
   const queryParams = {
-    app_key: adminStore.appKey || '',
+    app_key: appKey,
     group_id: groupId
   }
   return adminGet('/apps/groups/settings', queryParams)

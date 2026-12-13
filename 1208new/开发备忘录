@@ -9,7 +9,35 @@
 （用户ID后6位）
 
 15999812038
+15999812037
 123456
+
+ 开发邀请好友页面 功能实现 并且关联到http://localhost:5173/main/profile 的 邀请好友按钮 点击进去可以实现功能
+
+
+go推送服务 用这个 sdk
+https://github.com/juggleim
+
+
+后台使用 https://coreui.io/bootstrap/docs/getting-started/introduction/ 框架
+
+老旧开源自带的静态后台
+cd /Users/aiax/Downloads/JuggleIM/jugglechat-server-master/admins/routers/web && python3 -m http.server 8081 > /dev/null 2>&1 &
+
+
+cd /Users/aiax/Downloads/JuggleIM/jugglechat-server-master/admins/admin-web && npm run dev
+sleep 3 && curl -s http://localhost:5174 > /dev/null && echo "服务已启动在 http://localhost:5174" || echo "服务启动中..."
+项目已启动
+访问地址：http://localhost:5174
+使用流程
+登录：使用 admin / 123456
+
+
+real_name_auth
+实名认证表
+
+
+
 
 
 
@@ -37,3 +65,23 @@ MySQL 配置已更新：
 注册接口测试成功（返回 {"code": 0, "msg": "success", "data": null}）
 编译错误已修复：
 修复了所有 API 文件中的类型断言错误
+
+
+备份信息
+Git 仓库：已初始化
+提交信息：备份 1209 - 完成路由重构和底部导航优化
+标签：backup-1209
+提交哈希：3c85251b
+如何使用备份
+查看备份
+git log --onelinegit show backup-1209
+恢复到备份点
+git checkout backup-1209
+创建新分支基于备份
+git checkout -b new-branch backup-1209
+备份内容
+路由重构完成（4个底部导航tab）
+底部导航优化（果冻动画效果）
+API服务修复
+所有源代码文件
+备份已保存。如需创建新的备份点，可继续提交代码或创建新标签。
